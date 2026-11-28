@@ -60,8 +60,8 @@ func NewResumableReader(ctx context.Context, url string) (*ResumableReader, erro
 
 	contentLength, err := strconv.ParseInt(resp.Header.Get("Content-Length"), 10, 64)
 	if err != nil {
-		if err = resp.Body.Close(); err != nil {
-			err = multierr.Append(err, err)
+		if closeErr := resp.Body.Close(); closeErr != nil {
+			err = multierr.Append(err, closeErr)
 		}
 		return nil, err
 	}
