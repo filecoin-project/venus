@@ -6,16 +6,28 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	logging "github.com/ipfs/go-log/v2"
+)
+
+var logEnv = logging.Logger("env")
+
+// Names and expected sentinel values of the consensus-critical debug overrides.
+// They exist for local development and devnet debugging only.
+const (
+	insecurePostValidationEnv = "INSECURE_POST_VALIDATION"
+	ignoreDrandEnv            = "VENUS_IGNORE_DRAND"
+	noSlashFilterEnv          = "VENUS_NO_SLASHFILTER"
 )
 
 // FevmEnableEthRPC enables eth rpc, and enables storing a mapping of eth transaction hashes to filecoin message Cids.
 var FevmEnableEthRPC = os.Getenv("VENUS_FEVM_ENABLEETHRPC") == "1"
 
 // InsecurePoStValidation use to attach debug
-var InsecurePoStValidation = os.Getenv("INSECURE_POST_VALIDATION") == "1"
+var InsecurePoStValidation = os.Getenv(insecurePostValidationEnv) == "1"
 
 // NoSlashFilter will not check whether the miner's block violates the consensus
-var NoSlashFilter = os.Getenv("VENUS_NO_SLASHFILTER") == "_yes_i_know_and_i_accept_that_may_loss_my_fil"
+var NoSlashFilter = os.Getenv(noSlashFilterEnv) == "_yes_i_know_and_i_accept_that_may_loss_my_fil"
 
 // NoMigrationResultCache will not use cached migration results
 var NoMigrationResultCache = os.Getenv("VENUS_NO_MIGRATION_RESULT_CACHE") == "1"
@@ -71,4 +83,31 @@ func IsF3EpochActivationDisabled(epoch int64) bool {
 func IsF3ContractActivationDisabled(contract string) bool {
 	contracts, _ := parseF3DisableActivationEnv()
 	return slices.Contains(contracts, contract)
+}
+
+// insecureEnvOverrides describes every consensus-critical validation bypass
+// that is currently enabled through the environment. The values are read at
+// call time so that a warning is never missed because of init ordering.
+func insecureEnvOverrides() []string {
+	var overrides []string
+	if os.Getenv(insecurePostValidationEnv) == "1" {
+		overrides = append(overrides, "INSECURE_POST_VALIDATION=1 disables Winning PoSt and election PoSt VRF validation; the node will accept invalid blocks")
+	}
+	if os.Getenv(ignoreDrandEnv) == "_yes_" {
+		overrides = append(overrides, "VENUS_IGNORE_DRAND=_yes_ disables beacon validation and substitutes fake beacon values")
+	}
+	if os.Getenv(noSlashFilterEnv) == "_yes_i_know_and_i_accept_that_may_loss_my_fil" {
+		overrides = append(overrides, "VENUS_NO_SLASHFILTER disables consensus fault detection")
+	}
+	return overrides
+}
+
+// WarnInsecureEnvOverrides logs a prominent warning for each consensus-critical
+// validation bypass enabled via environment variables. These flags are meant
+// for local development and devnet debugging only; silently running a node
+// with one of them set can accept invalid blocks or lose funds.
+func WarnInsecureEnvOverrides() {
+	for _, override := range insecureEnvOverrides() {
+		logEnv.Warnf("INSECURE ENVIRONMENT OVERRIDE: %s. Intended for local development only; unset the variable and restart the node.", override)
+	}
 }

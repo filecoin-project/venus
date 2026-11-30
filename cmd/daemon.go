@@ -12,6 +12,7 @@ import (
 	"github.com/filecoin-project/venus/venus-shared/utils"
 
 	"github.com/filecoin-project/venus/pkg/chainsync/slashfilter"
+	"github.com/filecoin-project/venus/pkg/constants"
 	"github.com/filecoin-project/venus/pkg/util/ulimit"
 
 	paramfetch "github.com/filecoin-project/go-paramfetch"
@@ -197,6 +198,8 @@ func initRun(req *cmds.Request, repoDir string) error {
 }
 
 func daemonRun(req *cmds.Request, re cmds.ResponseEmitter) error {
+	constants.WarnInsecureEnvOverrides()
+
 	repoDir, _ := req.Options[OptionRepoDir].(string)
 	rep, err := getRepo(repoDir)
 	if err != nil {
