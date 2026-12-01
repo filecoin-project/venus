@@ -21,8 +21,6 @@ import (
 	builtin8 "github.com/filecoin-project/go-state-types/builtin"
 	power8 "github.com/filecoin-project/go-state-types/builtin/v8/power"
 	adt8 "github.com/filecoin-project/go-state-types/builtin/v8/util/adt"
-
-	builtin20 "github.com/filecoin-project/go-state-types/builtin"
 )
 
 var _ State = (*state8)(nil)
@@ -94,7 +92,7 @@ func (s *state8) MinerNominalPowerMeetsConsensusMinimum(a address.Address) (bool
 }
 
 func (s *state8) TotalPowerSmoothed() (builtin.FilterEstimate, error) {
-	return builtin.FilterEstimate(s.State.ThisEpochQAPowerSmoothed), nil
+	return s.State.ThisEpochQAPowerSmoothed, nil
 }
 
 func (s *state8) MinerCounts() (uint64, uint64, error) {
@@ -131,11 +129,11 @@ func (s *state8) ListAllMiners() ([]address.Address, error) {
 	return miners, nil
 }
 
-func (s *state8) CollectEligibleClaims(cacheInOut *builtin20.MapReduceCache) ([]builtin20.OwnedClaim, error) {
+func (s *state8) CollectEligibleClaims(cacheInOut *builtin8.MapReduceCache) ([]builtin8.OwnedClaim, error) {
 
-	var res []builtin20.OwnedClaim
+	var res []builtin8.OwnedClaim
 	err := s.ForEachClaim(func(miner address.Address, claim Claim) error {
-		res = append(res, builtin20.OwnedClaim{
+		res = append(res, builtin8.OwnedClaim{
 			Address:         miner,
 			RawBytePower:    claim.RawBytePower,
 			QualityAdjPower: claim.QualityAdjPower,
