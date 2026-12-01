@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/filecoin-project/venus/fixtures/networks"
+	"github.com/filecoin-project/venus/pkg/config"
 	tf "github.com/filecoin-project/venus/pkg/testhelpers/testflags"
 )
 
@@ -107,4 +108,69 @@ func TestSolsticeUpgradeSchedule(t *testing.T) {
 	assert.Equalf(t, abi.ChainEpoch(-33),
 		networks.ButterflySnapNet().Network.ForkUpgradeParam.UpgradeSolsticeHeight,
 		"butterflynet Solstice height must be -33 (disabled), the value in lotus v1.39.1 params_butterfly")
+}
+
+// TestXxUpgradeSchedule guards the nv30 entries. Neither a missing schedule entry, nor a
+// missing UpgradeXxHeight in a fixture, nor an entry copied from nv29 without changing the
+// migration functions is caught by the compiler; Validate runs once at node startup.
+func TestXxUpgradeSchedule(t *testing.T) {
+	tf.UnitTest(t)
+
+	confs := map[string]*networks.NetworkConf{
+		"mainnet":        networks.Mainnet(),
+		"calibrationnet": networks.Calibration(),
+		"net_2k":         networks.Net2k(),
+		"forcenet":       networks.ForceNet(),
+		"interopnet":     networks.InteropNet(),
+		"butterflynet":   networks.ButterflySnapNet(),
+		"integrationnet": networks.IntegrationNet(),
+	}
+
+	for name, conf := range confs {
+		upgrade := conf.Network.ForkUpgradeParam
+		height := upgrade.UpgradeXxHeight
+		schedule := DefaultUpgradeSchedule(nil, upgrade)
+		assert.NoErrorf(t, schedule.Validate(), "%s: upgrade schedule fails Validate (upgrade heights must strictly increase)", name)
+
+		var entry *Upgrade
+		for i := range schedule {
+			if schedule[i].Network == network.Version30 {
+				entry = &schedule[i]
+				break
+			}
+		}
+
+		// Zero means the fixture left the field unset; DefaultUpgradeSchedule filters only
+		// Height < 0, so 0 gets into the schedule and migrates at genesis.
+		assert.NotEqualf(t, abi.ChainEpoch(0), height,
+			"%s: UpgradeXxHeight is 0 (the fixture left the field unset), so nv30 migrates at epoch 0", name)
+
+		if !assert.NotNilf(t, entry,
+			"%s: DefaultUpgradeSchedule has no network.Version30 entry, so the node stays on actors v19 past the upgrade height → diverges from the network", name) {
+			continue
+		}
+		assert.Equalf(t, height, entry.Height, "%s: the nv30 schedule entry does not take the fixture height", name)
+
+		assert.Equalf(t, "UpgradeActorsV20", funcName(entry.Migration),
+			"%s: nv30 Migration is not (*ChainFork).UpgradeActorsV20, got %s", name, funcName(entry.Migration))
+		assert.NotEmptyf(t, entry.PreMigrations, "%s: nv30 has no pre-migration, so the upgrade would run synchronously on the block-production path", name)
+		if len(entry.PreMigrations) > 0 {
+			assert.Equalf(t, "PreUpgradeActorsV20", funcName(entry.PreMigrations[0].PreMigration),
+				"%s: nv30 PreMigration is not (*ChainFork).PreUpgradeActorsV20, got %s",
+				name, funcName(entry.PreMigrations[0].PreMigration))
+		}
+	}
+
+	// The devnets run nv30 at a concrete height so the upgrade can be rehearsed; the public
+	// networks keep the placeholder until the upgrade is scheduled, as lotus v1.39.1 does.
+	assert.Equalf(t, abi.ChainEpoch(200), networks.Net2k().Network.ForkUpgradeParam.UpgradeXxHeight,
+		"net_2k nv30 height must equal 200, the value in lotus v1.39.1 params_2k")
+	assert.Equalf(t, abi.ChainEpoch(200), networks.ForceNet().Network.ForkUpgradeParam.UpgradeXxHeight,
+		"forcenet nv30 height must equal 200, mirroring net_2k")
+	assert.Equalf(t, abi.ChainEpoch(50), networks.InteropNet().Network.ForkUpgradeParam.UpgradeXxHeight,
+		"interopnet nv30 height must equal 50, the value in lotus v1.39.1 params_interop")
+	assert.Equalf(t, config.UpgradeHeightUnscheduled, networks.Mainnet().Network.ForkUpgradeParam.UpgradeXxHeight,
+		"mainnet nv30 height must stay unscheduled until the upgrade is scheduled")
+	assert.Equalf(t, config.UpgradeHeightUnscheduled, networks.Calibration().Network.ForkUpgradeParam.UpgradeXxHeight,
+		"calibrationnet nv30 height must stay unscheduled until the upgrade is scheduled")
 }
