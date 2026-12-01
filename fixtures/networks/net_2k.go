@@ -19,7 +19,7 @@ func Net2k() *NetworkConf {
 		Network: config.NetworkParamsConfig{
 			DevNet:                true,
 			NetworkType:           types.Network2k,
-			GenesisNetworkVersion: network.Version28,
+			GenesisNetworkVersion: network.Version29,
 			ReplaceProofTypes: []abi.RegisteredSealProof{
 				abi.RegisteredSealProof_StackedDrg2KiBV1,
 				abi.RegisteredSealProof_StackedDrg8MiBV1,
@@ -67,7 +67,8 @@ func Net2k() *NetworkConf {
 				UpgradeTockFixHeight:                 -103,
 				UpgradeGoldenWeekHeight:              -31,
 				UpgradeFireHorseHeight:               -32,
-				UpgradeSolsticeHeight:                200,
+				UpgradeSolsticeHeight:                -33,
+				UpgradeXxHeight:                      200, // nv30 at genesis+200, the value in lotus params_2k
 			},
 			SolsticeRewardBootstrapParams: config.SolsticeRewardBootstrapParams{
 				SWATimelockEpochs:                 50,

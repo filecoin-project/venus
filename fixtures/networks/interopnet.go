@@ -72,7 +72,8 @@ func InteropNet() *NetworkConf {
 				UpgradeTockFixHeight:                 -103,
 				UpgradeGoldenWeekHeight:              -31,
 				UpgradeFireHorseHeight:               -32,
-				UpgradeSolsticeHeight:                50,
+				UpgradeSolsticeHeight:                -33,
+				UpgradeXxHeight:                      50, // the value in lotus params_interop
 			},
 			SolsticeRewardBootstrapParams: config.SolsticeRewardBootstrapParams{
 				SWATimelockEpochs:                 builtin2.EpochsInHour,

@@ -81,6 +81,7 @@ func Mainnet() *NetworkConf {
 				UpgradeGoldenWeekHeight:              5348280, // 2025-09-24T23:00:00Z
 				UpgradeFireHorseHeight:               6052800, // 2026-05-27T:14:00:00Z
 				UpgradeSolsticeHeight:                6470279, // 2026-10-19T12:59:30Z
+				UpgradeXxHeight:                      config.UpgradeHeightUnscheduled,
 			},
 			SolsticeRewardBootstrapParams: config.SolsticeRewardBootstrapParams{
 				SWATimelockEpochs:                 builtin.EpochsInDay * 7,

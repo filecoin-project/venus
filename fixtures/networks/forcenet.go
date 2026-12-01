@@ -73,7 +73,8 @@ func ForceNet() *NetworkConf {
 				UpgradeTockFixHeight:                 -103, // This fix upgrade only ran on calibrationnet
 				UpgradeGoldenWeekHeight:              -31,
 				UpgradeFireHorseHeight:               -32,
-				UpgradeSolsticeHeight:                200,
+				UpgradeSolsticeHeight:                -33,
+				UpgradeXxHeight:                      200,
 			},
 			SolsticeRewardBootstrapParams: config.SolsticeRewardBootstrapParams{
 				SWATimelockEpochs:                 50,
