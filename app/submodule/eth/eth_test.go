@@ -374,72 +374,71 @@ func TestErrBlockRangeExceeded_ErrorType(t *testing.T) {
 	})
 }
 
-// TestEthTraceFilter_BlockRangeExceeded validates that EthTraceFilter returns
-// ErrBlockRangeExceeded when the requested block range exceeds the configured maximum.
-//
-// NOTE: This is an integration-level test that requires a fully initialized chain store
-// (chain.Store) with genesis block data in an in-memory datastore. The EthTraceFilter
-// implementation calls a.em.chainModule.ChainReader.GetHead() and GetTipSet() to resolve
-// block numbers, and iterates over blocks via a.EthTraceBlock(). These dependencies
-// make it impractical to unit test without a complete chain setup.
-//
-// When a node with test chain data is available, this test should:
-//  1. Set FevmConfig.EthTraceFilterMaxBlockRange = 10
-//  2. Call EthTraceFilter with fromBlock=0x0 and toBlock=0x64 (range of 100 blocks)
-//  3. Verify the result contains ErrBlockRangeExceeded with errors.Is
-//
-// The unit tests below verify the range check condition and error creation independently.
+// TestEthTraceFilter_BlockRangeExceeded verifies that EthTraceFilter itself
+// rejects ranges larger than FevmConfig.EthTraceFilterMaxBlockRange (Lotus PR
+// #13561). Explicit hex block numbers are used so parsing the bounds does not
+// touch the chain, and Count=0 short-circuits after the guard, which lets the
+// guard be exercised without a live chain store.
 func TestEthTraceFilter_BlockRangeExceeded(t *testing.T) {
-	t.Run("range check logic triggers for exceeded range", func(t *testing.T) {
-		// Simulate the range check that will be inserted into EthTraceFilter:
-		//   if maxBlockRange > 0 && toBlock > fromBlock && uint64(toBlock-fromBlock) > maxBlockRange {
-		//       return nil, types.NewErrBlockRangeExceeded(maxBlockRange, uint64(toBlock-fromBlock))
-		//   }
-		fromBlock := types.EthUint64(0)
-		toBlock := types.EthUint64(100)
-		maxBlockRange := uint64(10)
+	newAPI := func(maxBlockRange uint64) *ethAPI {
+		return &ethAPI{
+			em: &EthSubModule{
+				cfg: &config.Config{
+					FevmConfig: &config.FevmConfig{
+						EthTraceFilterMaxBlockRange: maxBlockRange,
+					},
+				},
+				// GetHead() is called while resolving block numbers, but explicit
+				// hex bounds never use the result; an empty store is sufficient.
+				chainModule: &chainmod.ChainSubmodule{ChainReader: &pkgchain.Store{}},
+			},
+		}
+	}
 
-		// Condition should trigger
-		require.Greater(t, toBlock, fromBlock)
-		require.Greater(t, uint64(toBlock-fromBlock), maxBlockRange)
+	ctx := context.Background()
+	zeroCount := types.EthUint64(0)
 
-		err := types.NewErrBlockRangeExceeded(maxBlockRange, uint64(toBlock-fromBlock))
+	t.Run("rejects a range larger than the configured maximum", func(t *testing.T) {
+		from, to := "0x0", "0x64"
+		_, err := newAPI(10).EthTraceFilter(ctx, types.EthTraceFilterCriteria{
+			FromBlock: &from,
+			ToBlock:   &to,
+		})
 		require.Error(t, err)
 		require.True(t, errors.Is(err, &types.ErrBlockRangeExceeded{}))
 		require.Contains(t, err.Error(), "block range exceeds maximum of 10 (got 100)")
 	})
 
-	t.Run("range check logic does not trigger for valid range", func(t *testing.T) {
-		fromBlock := types.EthUint64(0)
-		toBlock := types.EthUint64(5)
-		maxBlockRange := uint64(10)
-
-		// Condition should NOT trigger
-		require.Greater(t, toBlock, fromBlock)
-		require.LessOrEqual(t, uint64(toBlock-fromBlock), maxBlockRange)
+	t.Run("accepts a range within the configured maximum", func(t *testing.T) {
+		from, to := "0x0", "0x5"
+		result, err := newAPI(10).EthTraceFilter(ctx, types.EthTraceFilterCriteria{
+			FromBlock: &from,
+			ToBlock:   &to,
+			Count:     &zeroCount,
+		})
+		require.NoError(t, err)
+		require.Empty(t, result)
 	})
 
-	t.Run("range check handles zero max range (disabled)", func(t *testing.T) {
-		var fromBlock types.EthUint64 = 0
-		var toBlock types.EthUint64 = 100
-		const maxBlockRange uint64 = 0
-
-		// When maxBlockRange is 0, the check should be disabled
-		// (maxBlockRange > 0 is false, so the condition short-circuits)
-		_ = fromBlock
-		_ = toBlock
-		checkEnabled := maxBlockRange > 0
-		require.False(t, checkEnabled)
+	t.Run("a zero maximum disables the check", func(t *testing.T) {
+		from, to := "0x0", "0x64"
+		result, err := newAPI(0).EthTraceFilter(ctx, types.EthTraceFilterCriteria{
+			FromBlock: &from,
+			ToBlock:   &to,
+			Count:     &zeroCount,
+		})
+		require.NoError(t, err)
+		require.Empty(t, result)
 	})
 
-	t.Run("range check handles equal from and to blocks", func(t *testing.T) {
-		var fromBlock types.EthUint64 = 50
-		var toBlock types.EthUint64 = 50
-		const maxBlockRange uint64 = 10
-
-		// When from == to (single block), the check should not trigger
-		// (toBlock > fromBlock is false)
-		_ = maxBlockRange
-		require.Equal(t, fromBlock, toBlock)
+	t.Run("a single block is not an exceeded range", func(t *testing.T) {
+		from, to := "0x32", "0x32"
+		result, err := newAPI(10).EthTraceFilter(ctx, types.EthTraceFilterCriteria{
+			FromBlock: &from,
+			ToBlock:   &to,
+			Count:     &zeroCount,
+		})
+		require.NoError(t, err)
+		require.Empty(t, result)
 	})
 }
