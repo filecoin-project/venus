@@ -23,7 +23,7 @@ func ButterflySnapNet() *NetworkConf {
 		Network: config.NetworkParamsConfig{
 			DevNet:                true,
 			NetworkType:           types.NetworkButterfly,
-			GenesisNetworkVersion: network.Version28,
+			GenesisNetworkVersion: network.Version29,
 			ReplaceProofTypes: []abi.RegisteredSealProof{
 				abi.RegisteredSealProof_StackedDrg512MiBV1,
 				abi.RegisteredSealProof_StackedDrg32GiBV1,
@@ -72,7 +72,8 @@ func ButterflySnapNet() *NetworkConf {
 				UpgradeTockHeight:                    -30,  // Changed to positive for NV27 Butterfly to avoid VestingFunds issue
 				UpgradeGoldenWeekHeight:              -31,
 				UpgradeFireHorseHeight:               -32,
-				UpgradeSolsticeHeight:                config.UpgradeHeightUnscheduled, // butterflynet does not schedule Solstice; a concrete height activates nv29 there and forks the network
+				UpgradeSolsticeHeight:                -33,                             // nv29 comes from the genesis version here, so no upgrade is scheduled for it
+				UpgradeXxHeight:                      config.UpgradeHeightUnscheduled, // Placeholder height for nv30, to be updated once the upgrade is named and scheduled
 			},
 			SolsticeRewardBootstrapParams: config.SolsticeRewardBootstrapParams{
 				SWATimelockEpochs:                 40,

@@ -30,9 +30,9 @@ func TestGenesisNetworkVersionParityWithLotus(t *testing.T) {
 		t.Logf("venus %-14s GenesisNetworkVersion = %d", c.name, c.conf.Network.GenesisNetworkVersion)
 	}
 
-	// devnet genesis is nv29's version, so devnet exercises the nv28 -> nv29 upgrade.
-	assert.Equal(t, network.Version28, Net2k().Network.GenesisNetworkVersion)
-	assert.Equal(t, network.Version28, ButterflySnapNet().Network.GenesisNetworkVersion)
+	// devnet genesis is nv29's version, so devnet exercises the nv29 -> nv30 upgrade.
+	assert.Equal(t, network.Version29, Net2k().Network.GenesisNetworkVersion)
+	assert.Equal(t, network.Version29, ButterflySnapNet().Network.GenesisNetworkVersion)
 
 	// lotus did not bump these for nv29.
 	assert.Equal(t, network.Version0, Calibration().Network.GenesisNetworkVersion)

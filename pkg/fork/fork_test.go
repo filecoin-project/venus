@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/filecoin-project/venus/fixtures/networks"
-	"github.com/filecoin-project/venus/pkg/config"
 	tf "github.com/filecoin-project/venus/pkg/testhelpers/testflags"
 )
 
@@ -71,6 +70,15 @@ func TestSolsticeUpgradeSchedule(t *testing.T) {
 		assert.NotEqualf(t, abi.ChainEpoch(0), height,
 			"%s: UpgradeSolsticeHeight is 0 (the fixture left the field unset), so nv29 migrates at epoch 0", name)
 
+		if height < 0 {
+			// A negative height disables the upgrade and DefaultUpgradeSchedule drops the entry.
+			// Networks whose genesis is already nv29 disable nv29 this way: scheduling it would
+			// collide with nv30's pre-migration window.
+			assert.Nilf(t, entry,
+				"%s: UpgradeSolsticeHeight is negative but the schedule still carries a network.Version29 entry", name)
+			continue
+		}
+
 		if !assert.NotNilf(t, entry,
 			"%s: DefaultUpgradeSchedule has no network.Version29 entry, so the node stays on actors v18 past the upgrade height → diverges from the network", name) {
 			continue
@@ -93,10 +101,10 @@ func TestSolsticeUpgradeSchedule(t *testing.T) {
 		networks.Calibration().Network.ForkUpgradeParam.UpgradeSolsticeHeight,
 		"calibrationnet Solstice height must equal 4109133, the value in lotus v1.37.0-rc1 params_calibnet")
 
-	// butterflynet is the same network as lotus butterflynet, which parks Solstice with
-	// UpgradeHeightUnscheduled: a concrete height here activates nv29 on that network, where
-	// lotus never migrates.
-	assert.Equalf(t, config.UpgradeHeightUnscheduled,
+	// butterflynet is the same network as lotus butterflynet, where nv29 comes from the genesis
+	// version rather than an upgrade: a concrete height here would schedule an actors v18->v19
+	// migration the network never performs.
+	assert.Equalf(t, abi.ChainEpoch(-33),
 		networks.ButterflySnapNet().Network.ForkUpgradeParam.UpgradeSolsticeHeight,
-		"butterflynet Solstice height must stay unscheduled, the value in lotus v1.37.0-rc1 params_butterfly")
+		"butterflynet Solstice height must be -33 (disabled), the value in lotus v1.39.1 params_butterfly")
 }
