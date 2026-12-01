@@ -11,6 +11,7 @@ import (
 	"github.com/filecoin-project/go-state-types/big"
 
 	"github.com/filecoin-project/go-state-types/abi"
+	"github.com/filecoin-project/go-state-types/builtin"
 	"github.com/filecoin-project/go-state-types/network"
 
 	market0 "github.com/filecoin-project/specs-actors/actors/builtin/market"
@@ -55,67 +56,54 @@ import (
 	miner7 "github.com/filecoin-project/specs-actors/v7/actors/builtin/miner"
 	verifreg7 "github.com/filecoin-project/specs-actors/v7/actors/builtin/verifreg"
 
-	builtin8 "github.com/filecoin-project/go-state-types/builtin"
 	market8 "github.com/filecoin-project/go-state-types/builtin/v8/market"
 	miner8 "github.com/filecoin-project/go-state-types/builtin/v8/miner"
 	verifreg8 "github.com/filecoin-project/go-state-types/builtin/v8/verifreg"
 
-	builtin9 "github.com/filecoin-project/go-state-types/builtin"
 	market9 "github.com/filecoin-project/go-state-types/builtin/v9/market"
 	miner9 "github.com/filecoin-project/go-state-types/builtin/v9/miner"
 	verifreg9 "github.com/filecoin-project/go-state-types/builtin/v9/verifreg"
 
-	builtin10 "github.com/filecoin-project/go-state-types/builtin"
 	market10 "github.com/filecoin-project/go-state-types/builtin/v10/market"
 	miner10 "github.com/filecoin-project/go-state-types/builtin/v10/miner"
 	verifreg10 "github.com/filecoin-project/go-state-types/builtin/v10/verifreg"
 
-	builtin11 "github.com/filecoin-project/go-state-types/builtin"
 	market11 "github.com/filecoin-project/go-state-types/builtin/v11/market"
 	miner11 "github.com/filecoin-project/go-state-types/builtin/v11/miner"
 	verifreg11 "github.com/filecoin-project/go-state-types/builtin/v11/verifreg"
 
-	builtin12 "github.com/filecoin-project/go-state-types/builtin"
 	market12 "github.com/filecoin-project/go-state-types/builtin/v12/market"
 	miner12 "github.com/filecoin-project/go-state-types/builtin/v12/miner"
 	verifreg12 "github.com/filecoin-project/go-state-types/builtin/v12/verifreg"
 
-	builtin13 "github.com/filecoin-project/go-state-types/builtin"
 	market13 "github.com/filecoin-project/go-state-types/builtin/v13/market"
 	miner13 "github.com/filecoin-project/go-state-types/builtin/v13/miner"
 	verifreg13 "github.com/filecoin-project/go-state-types/builtin/v13/verifreg"
 
-	builtin14 "github.com/filecoin-project/go-state-types/builtin"
 	market14 "github.com/filecoin-project/go-state-types/builtin/v14/market"
 	miner14 "github.com/filecoin-project/go-state-types/builtin/v14/miner"
 	verifreg14 "github.com/filecoin-project/go-state-types/builtin/v14/verifreg"
 
-	builtin15 "github.com/filecoin-project/go-state-types/builtin"
 	market15 "github.com/filecoin-project/go-state-types/builtin/v15/market"
 	miner15 "github.com/filecoin-project/go-state-types/builtin/v15/miner"
 	verifreg15 "github.com/filecoin-project/go-state-types/builtin/v15/verifreg"
 
-	builtin16 "github.com/filecoin-project/go-state-types/builtin"
 	market16 "github.com/filecoin-project/go-state-types/builtin/v16/market"
 	miner16 "github.com/filecoin-project/go-state-types/builtin/v16/miner"
 	verifreg16 "github.com/filecoin-project/go-state-types/builtin/v16/verifreg"
 
-	builtin17 "github.com/filecoin-project/go-state-types/builtin"
 	market17 "github.com/filecoin-project/go-state-types/builtin/v17/market"
 	miner17 "github.com/filecoin-project/go-state-types/builtin/v17/miner"
 	verifreg17 "github.com/filecoin-project/go-state-types/builtin/v17/verifreg"
 
-	builtin18 "github.com/filecoin-project/go-state-types/builtin"
 	market18 "github.com/filecoin-project/go-state-types/builtin/v18/market"
 	miner18 "github.com/filecoin-project/go-state-types/builtin/v18/miner"
 	verifreg18 "github.com/filecoin-project/go-state-types/builtin/v18/verifreg"
 
-	builtin19 "github.com/filecoin-project/go-state-types/builtin"
 	market19 "github.com/filecoin-project/go-state-types/builtin/v19/market"
 	miner19 "github.com/filecoin-project/go-state-types/builtin/v19/miner"
 	verifreg19 "github.com/filecoin-project/go-state-types/builtin/v19/verifreg"
 
-	builtin20 "github.com/filecoin-project/go-state-types/builtin"
 	market20 "github.com/filecoin-project/go-state-types/builtin/v20/market"
 	miner20 "github.com/filecoin-project/go-state-types/builtin/v20/miner"
 	verifreg20 "github.com/filecoin-project/go-state-types/builtin/v20/verifreg"
@@ -127,7 +115,7 @@ const (
 	ChainFinality                  = miner20.ChainFinality
 	SealRandomnessLookback         = ChainFinality
 	PaychSettleDelay               = paych20.SettleDelay
-	MaxPreCommitRandomnessLookback = builtin20.EpochsInDay + SealRandomnessLookback
+	MaxPreCommitRandomnessLookback = builtin.EpochsInDay + SealRandomnessLookback
 	DeclarationsMax                = 3000
 )
 
@@ -301,55 +289,55 @@ func SetConsensusMinerMinPower(p abi.StoragePower) {
 		policy.ConsensusMinerMinPower = p
 	}
 
-	for _, policy := range builtin8.PoStProofPolicies {
+	for _, policy := range builtin.PoStProofPolicies {
 		policy.ConsensusMinerMinPower = p
 	}
 
-	for _, policy := range builtin9.PoStProofPolicies {
+	for _, policy := range builtin.PoStProofPolicies {
 		policy.ConsensusMinerMinPower = p
 	}
 
-	for _, policy := range builtin10.PoStProofPolicies {
+	for _, policy := range builtin.PoStProofPolicies {
 		policy.ConsensusMinerMinPower = p
 	}
 
-	for _, policy := range builtin11.PoStProofPolicies {
+	for _, policy := range builtin.PoStProofPolicies {
 		policy.ConsensusMinerMinPower = p
 	}
 
-	for _, policy := range builtin12.PoStProofPolicies {
+	for _, policy := range builtin.PoStProofPolicies {
 		policy.ConsensusMinerMinPower = p
 	}
 
-	for _, policy := range builtin13.PoStProofPolicies {
+	for _, policy := range builtin.PoStProofPolicies {
 		policy.ConsensusMinerMinPower = p
 	}
 
-	for _, policy := range builtin14.PoStProofPolicies {
+	for _, policy := range builtin.PoStProofPolicies {
 		policy.ConsensusMinerMinPower = p
 	}
 
-	for _, policy := range builtin15.PoStProofPolicies {
+	for _, policy := range builtin.PoStProofPolicies {
 		policy.ConsensusMinerMinPower = p
 	}
 
-	for _, policy := range builtin16.PoStProofPolicies {
+	for _, policy := range builtin.PoStProofPolicies {
 		policy.ConsensusMinerMinPower = p
 	}
 
-	for _, policy := range builtin17.PoStProofPolicies {
+	for _, policy := range builtin.PoStProofPolicies {
 		policy.ConsensusMinerMinPower = p
 	}
 
-	for _, policy := range builtin18.PoStProofPolicies {
+	for _, policy := range builtin.PoStProofPolicies {
 		policy.ConsensusMinerMinPower = p
 	}
 
-	for _, policy := range builtin19.PoStProofPolicies {
+	for _, policy := range builtin.PoStProofPolicies {
 		policy.ConsensusMinerMinPower = p
 	}
 
-	for _, policy := range builtin20.PoStProofPolicies {
+	for _, policy := range builtin.PoStProofPolicies {
 		policy.ConsensusMinerMinPower = p
 	}
 
@@ -524,67 +512,67 @@ func SetProviderCollateralSupplyTarget(num, denom big.Int) {
 		Denominator: denom,
 	}
 
-	market8.ProviderCollateralSupplyTarget = builtin8.BigFrac{
+	market8.ProviderCollateralSupplyTarget = builtin.BigFrac{
 		Numerator:   num,
 		Denominator: denom,
 	}
 
-	market9.ProviderCollateralSupplyTarget = builtin9.BigFrac{
+	market9.ProviderCollateralSupplyTarget = builtin.BigFrac{
 		Numerator:   num,
 		Denominator: denom,
 	}
 
-	market10.ProviderCollateralSupplyTarget = builtin10.BigFrac{
+	market10.ProviderCollateralSupplyTarget = builtin.BigFrac{
 		Numerator:   num,
 		Denominator: denom,
 	}
 
-	market11.ProviderCollateralSupplyTarget = builtin11.BigFrac{
+	market11.ProviderCollateralSupplyTarget = builtin.BigFrac{
 		Numerator:   num,
 		Denominator: denom,
 	}
 
-	market12.ProviderCollateralSupplyTarget = builtin12.BigFrac{
+	market12.ProviderCollateralSupplyTarget = builtin.BigFrac{
 		Numerator:   num,
 		Denominator: denom,
 	}
 
-	market13.ProviderCollateralSupplyTarget = builtin13.BigFrac{
+	market13.ProviderCollateralSupplyTarget = builtin.BigFrac{
 		Numerator:   num,
 		Denominator: denom,
 	}
 
-	market14.ProviderCollateralSupplyTarget = builtin14.BigFrac{
+	market14.ProviderCollateralSupplyTarget = builtin.BigFrac{
 		Numerator:   num,
 		Denominator: denom,
 	}
 
-	market15.ProviderCollateralSupplyTarget = builtin15.BigFrac{
+	market15.ProviderCollateralSupplyTarget = builtin.BigFrac{
 		Numerator:   num,
 		Denominator: denom,
 	}
 
-	market16.ProviderCollateralSupplyTarget = builtin16.BigFrac{
+	market16.ProviderCollateralSupplyTarget = builtin.BigFrac{
 		Numerator:   num,
 		Denominator: denom,
 	}
 
-	market17.ProviderCollateralSupplyTarget = builtin17.BigFrac{
+	market17.ProviderCollateralSupplyTarget = builtin.BigFrac{
 		Numerator:   num,
 		Denominator: denom,
 	}
 
-	market18.ProviderCollateralSupplyTarget = builtin18.BigFrac{
+	market18.ProviderCollateralSupplyTarget = builtin.BigFrac{
 		Numerator:   num,
 		Denominator: denom,
 	}
 
-	market19.ProviderCollateralSupplyTarget = builtin19.BigFrac{
+	market19.ProviderCollateralSupplyTarget = builtin.BigFrac{
 		Numerator:   num,
 		Denominator: denom,
 	}
 
-	market20.ProviderCollateralSupplyTarget = builtin20.BigFrac{
+	market20.ProviderCollateralSupplyTarget = builtin.BigFrac{
 		Numerator:   num,
 		Denominator: denom,
 	}
@@ -936,7 +924,7 @@ func GetMinSectorExpiration() abi.ChainEpoch {
 }
 
 func GetMaxPoStPartitions(nv network.Version, p abi.RegisteredPoStProof) (int, error) {
-	sectorsPerPart, err := builtin20.PoStProofWindowPoStPartitionSectors(p)
+	sectorsPerPart, err := builtin.PoStProofWindowPoStPartitionSectors(p)
 	if err != nil {
 		return 0, err
 	}
@@ -957,7 +945,7 @@ func GetSectorMaxLifetime(proof abi.RegisteredSealProof, nwVer network.Version) 
 		return builtin4.SealProofPoliciesV0[proof].SectorMaxLifetime
 	}
 
-	return builtin20.SealProofPoliciesV11[proof].SectorMaxLifetime
+	return builtin.SealProofPoliciesV11[proof].SectorMaxLifetime
 }
 
 func GetAddressedSectorsMax(nwVer network.Version) (int, error) {

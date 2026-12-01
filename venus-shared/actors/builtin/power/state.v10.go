@@ -21,8 +21,6 @@ import (
 	builtin10 "github.com/filecoin-project/go-state-types/builtin"
 	power10 "github.com/filecoin-project/go-state-types/builtin/v10/power"
 	adt10 "github.com/filecoin-project/go-state-types/builtin/v10/util/adt"
-
-	builtin20 "github.com/filecoin-project/go-state-types/builtin"
 )
 
 var _ State = (*state10)(nil)
@@ -131,11 +129,11 @@ func (s *state10) ListAllMiners() ([]address.Address, error) {
 	return miners, nil
 }
 
-func (s *state10) CollectEligibleClaims(cacheInOut *builtin20.MapReduceCache) ([]builtin20.OwnedClaim, error) {
+func (s *state10) CollectEligibleClaims(cacheInOut *builtin10.MapReduceCache) ([]builtin10.OwnedClaim, error) {
 
-	var res []builtin20.OwnedClaim
+	var res []builtin10.OwnedClaim
 	err := s.ForEachClaim(func(miner address.Address, claim Claim) error {
-		res = append(res, builtin20.OwnedClaim{
+		res = append(res, builtin10.OwnedClaim{
 			Address:         miner,
 			RawBytePower:    claim.RawBytePower,
 			QualityAdjPower: claim.QualityAdjPower,
