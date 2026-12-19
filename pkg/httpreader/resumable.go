@@ -2,16 +2,18 @@ package httpreader
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
-	"strconv"
 
 	logging "github.com/ipfs/go-log/v2"
 	"go.uber.org/multierr"
 )
 
 var log = logging.Logger("httpreader")
+
+var errMissingContentLength = errors.New("missing Content-Length header")
 
 type ResumableReader struct {
 	ctx           context.Context
@@ -24,9 +26,14 @@ type ResumableReader struct {
 }
 
 func NewResumableReader(ctx context.Context, url string) (*ResumableReader, error) {
+	return newResumableReader(ctx, url, nil)
+}
+
+func newResumableReader(ctx context.Context, url string, transport http.RoundTripper) (*ResumableReader, error) {
 	finalURL := ""
 
 	client := &http.Client{
+		Transport: transport,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			finalURL = req.URL.String()
 			if len(via) >= 10 {
@@ -58,15 +65,11 @@ func NewResumableReader(ctx context.Context, url string) (*ResumableReader, erro
 		return nil, fmt.Errorf("failed to fetch resource, status code: %d", resp.StatusCode)
 	}
 
-	contentLength, err := strconv.ParseInt(resp.Header.Get("Content-Length"), 10, 64)
-	if err != nil {
-		if err = resp.Body.Close(); err != nil {
-			err = multierr.Append(err, err)
-		}
-		return nil, err
+	if resp.ContentLength < 0 {
+		return nil, multierr.Append(errMissingContentLength, resp.Body.Close())
 	}
 
-	r.contentLength = contentLength
+	r.contentLength = resp.ContentLength
 	r.reader = resp.Body
 
 	return r, nil
