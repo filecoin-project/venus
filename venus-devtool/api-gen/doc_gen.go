@@ -16,6 +16,7 @@ import (
 	"github.com/filecoin-project/go-address"
 	"github.com/filecoin-project/venus/venus-devtool/api-gen/common"
 	"github.com/filecoin-project/venus/venus-devtool/util"
+	"github.com/filecoin-project/venus/venus-devtool/util/apimeta"
 	"github.com/filecoin-project/venus/venus-shared/types"
 	"github.com/urfave/cli/v2"
 )
@@ -51,7 +52,7 @@ type Method struct {
 	ResponseExample string
 }
 
-func genDocForAPI(t util.APIMeta) error {
+func genDocForAPI(t apimeta.APIMeta) error {
 	opt := t.ParseOpt
 	opt.ResolveImports = true
 	ifaceMetas, astMeta, err := util.ParseInterfaceMetas(opt)
@@ -78,7 +79,7 @@ func genDocForAPI(t util.APIMeta) error {
 				Name:            mm.Name,
 				InputExample:    string(in),
 				ResponseExample: string(out),
-				Perm:            util.GetAPIMethodPerm(mm),
+				Perm:            apimeta.GetAPIMethodPerm(mm),
 			}
 			mg.Methods = append(mg.Methods, m)
 		}
@@ -149,7 +150,7 @@ func getComment(comments []*ast.CommentGroup) string {
 	return cmt
 }
 
-func writeAPIInfo(astMeta *util.ASTMeta, rpcMeta util.RPCMeta, groups []MethodGroup) error {
+func writeAPIInfo(astMeta *util.ASTMeta, rpcMeta apimeta.RPCMeta, groups []MethodGroup) error {
 	buf := &bytes.Buffer{}
 
 	methNs := rpcMeta.MethodNamespace

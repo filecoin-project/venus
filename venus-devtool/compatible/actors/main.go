@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/filecoin-project/lotus/chain/actors"
+	"github.com/filecoin-project/venus/venus-shared/actors"
 	"github.com/urfave/cli/v2"
 )
 
@@ -98,9 +98,13 @@ var renderCmd = &cli.Command{
 		log.Print("rendering")
 		for _, tpath := range templates {
 			versions := actors.Versions
-			// datacap actor available since version v9
+			// datacap actor available since version v9, removed in version v20 (FIP-0121)
 			if strings.Contains(tpath, "builtin/datacap") {
-				versions = actors.Versions[8:]
+				versions = excludeVersion(actors.Versions[8:], 20)
+			}
+			// verifreg actor removed in version v20 (FIP-0121)
+			if strings.Contains(tpath, "builtin/verifreg") {
+				versions = excludeVersion(versions, 20)
 			}
 			// evm actor available since version v10
 			if strings.Contains(tpath, "builtin/evm") {
@@ -238,4 +242,14 @@ var replicaCmd = &cli.Command{
 		}
 		return nil
 	},
+}
+
+func excludeVersion(versions []int, v int) []int {
+	out := make([]int, 0, len(versions))
+	for _, ver := range versions {
+		if ver != v {
+			out = append(out, ver)
+		}
+	}
+	return out
 }

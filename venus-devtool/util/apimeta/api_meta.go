@@ -1,4 +1,4 @@
-package util
+package apimeta
 
 import (
 	"fmt"
@@ -8,6 +8,7 @@ import (
 	"github.com/filecoin-project/lotus/api/v0api"
 	"github.com/filecoin-project/lotus/api/v1api"
 
+	"github.com/filecoin-project/venus/venus-devtool/util"
 	v0 "github.com/filecoin-project/venus/venus-shared/api/chain/v0"
 	v1 "github.com/filecoin-project/venus/venus-shared/api/chain/v1"
 )
@@ -23,14 +24,14 @@ var ChainAPIPairs = []struct {
 		Ver: 0,
 		Lotus: APIMeta{
 			Type: reflect.TypeOf((*v0api.FullNode)(nil)).Elem(),
-			ParseOpt: InterfaceParseOption{
+			ParseOpt: util.InterfaceParseOption{
 				ImportPath: "github.com/filecoin-project/lotus/api/v0api",
 				Included:   []string{"FullNode", "Common", "Net"},
 			},
 		},
 		Venus: APIMeta{
 			Type: reflect.TypeOf((*v0.FullNode)(nil)).Elem(),
-			ParseOpt: InterfaceParseOption{
+			ParseOpt: util.InterfaceParseOption{
 				ImportPath: "github.com/filecoin-project/venus/venus-shared/api/chain/v0",
 				IncludeAll: true,
 			},
@@ -43,14 +44,14 @@ var ChainAPIPairs = []struct {
 		Ver: 1,
 		Lotus: APIMeta{
 			Type: reflect.TypeOf((*v1api.FullNode)(nil)).Elem(),
-			ParseOpt: InterfaceParseOption{
+			ParseOpt: util.InterfaceParseOption{
 				ImportPath: "github.com/filecoin-project/lotus/api",
 				Included:   []string{"FullNode", "Common", "Net"},
 			},
 		},
 		Venus: APIMeta{
 			Type: V1FullNodeElem,
-			ParseOpt: InterfaceParseOption{
+			ParseOpt: util.InterfaceParseOption{
 				ImportPath: "github.com/filecoin-project/venus/venus-shared/api/chain/v1",
 				IncludeAll: true,
 			},
@@ -71,11 +72,11 @@ type RPCMeta struct {
 
 type APIMeta struct {
 	Type     reflect.Type
-	ParseOpt InterfaceParseOption
+	ParseOpt util.InterfaceParseOption
 	RPCMeta
 }
 
-func GetAPIMethodPerm(m InterfaceMethodMeta) string {
+func GetAPIMethodPerm(m util.InterfaceMethodMeta) string {
 	permStr := ""
 
 	if cmtNum := len(m.Comments); cmtNum > 0 {
@@ -96,7 +97,7 @@ func GetAPIMethodPerm(m InterfaceMethodMeta) string {
 	return ""
 }
 
-func GetMethodComment(m InterfaceMethodMeta) string {
+func GetMethodComment(m util.InterfaceMethodMeta) string {
 	ret := " `"
 	permStr := ""
 

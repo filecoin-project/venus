@@ -9,8 +9,8 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/filecoin-project/lotus/chain/actors"
 	"github.com/filecoin-project/venus/venus-devtool/util"
+	"github.com/filecoin-project/venus/venus-shared/actors"
 )
 
 func importPath(v int) string {

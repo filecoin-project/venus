@@ -7,6 +7,7 @@ import (
 
 	"github.com/filecoin-project/venus/venus-devtool/api-gen/common"
 	"github.com/filecoin-project/venus/venus-devtool/util"
+	"github.com/filecoin-project/venus/venus-devtool/util/apimeta"
 	"github.com/urfave/cli/v2"
 )
 
@@ -23,7 +24,7 @@ var mockCmd = &cli.Command{
 	},
 }
 
-func mockAPI(t util.APIMeta) error {
+func mockAPI(t apimeta.APIMeta) error {
 	opt := t.ParseOpt
 	opt.ResolveImports = true
 	_, astMeta, err := util.ParseInterfaceMetas(opt)

@@ -9,6 +9,7 @@ import (
 	"reflect"
 
 	"github.com/filecoin-project/venus/venus-devtool/util"
+	"github.com/filecoin-project/venus/venus-devtool/util/apimeta"
 	gatewayv0 "github.com/filecoin-project/venus/venus-shared/api/gateway/v0"
 	gatewayv1 "github.com/filecoin-project/venus/venus-shared/api/gateway/v1"
 	gatewayv2 "github.com/filecoin-project/venus/venus-shared/api/gateway/v2"
@@ -20,94 +21,94 @@ import (
 )
 
 func init() {
-	for _, capi := range util.ChainAPIPairs {
+	for _, capi := range apimeta.ChainAPIPairs {
 		ApiTargets = append(ApiTargets, capi.Venus)
 	}
 
 	ApiTargets = append(ApiTargets,
-		util.APIMeta{
+		apimeta.APIMeta{
 			Type: reflect.TypeOf((*messager.IMessager)(nil)).Elem(),
 			ParseOpt: util.InterfaceParseOption{
 				ImportPath: "github.com/filecoin-project/venus/venus-shared/api/messager",
 				IncludeAll: true,
 			},
-			RPCMeta: util.RPCMeta{
+			RPCMeta: apimeta.RPCMeta{
 				Version:         0,
 				MethodNamespace: "Message",
 			},
 		},
-		util.APIMeta{
+		apimeta.APIMeta{
 			Type: reflect.TypeOf((*wallet.IFullAPI)(nil)).Elem(),
 			ParseOpt: util.InterfaceParseOption{
 				ImportPath: "github.com/filecoin-project/venus/venus-shared/api/wallet",
 				IncludeAll: true,
 			},
-			RPCMeta: util.RPCMeta{
+			RPCMeta: apimeta.RPCMeta{
 				Version: 0,
 			},
 		},
-		util.APIMeta{
+		apimeta.APIMeta{
 			Type: reflect.TypeOf((*gatewayv2.IGateway)(nil)).Elem(),
 			ParseOpt: util.InterfaceParseOption{
 				ImportPath: "github.com/filecoin-project/venus/venus-shared/api/gateway/v2",
 				IncludeAll: true,
 			},
-			RPCMeta: util.RPCMeta{
+			RPCMeta: apimeta.RPCMeta{
 				Version:         2,
 				MethodNamespace: "Gateway",
 			},
 		},
-		util.APIMeta{
+		apimeta.APIMeta{
 			Type: reflect.TypeOf((*gatewayv1.IGateway)(nil)).Elem(),
 			ParseOpt: util.InterfaceParseOption{
 				ImportPath: "github.com/filecoin-project/venus/venus-shared/api/gateway/v1",
 				IncludeAll: true,
 			},
-			RPCMeta: util.RPCMeta{
+			RPCMeta: apimeta.RPCMeta{
 				Version:         1,
 				MethodNamespace: "Gateway",
 			},
 		},
-		util.APIMeta{
+		apimeta.APIMeta{
 			Type: reflect.TypeOf((*gatewayv0.IGateway)(nil)).Elem(),
 			ParseOpt: util.InterfaceParseOption{
 				ImportPath: "github.com/filecoin-project/venus/venus-shared/api/gateway/v0",
 				IncludeAll: true,
 			},
-			RPCMeta: util.RPCMeta{
+			RPCMeta: apimeta.RPCMeta{
 				Version:         0,
 				MethodNamespace: "Gateway",
 			},
 		},
-		util.APIMeta{
+		apimeta.APIMeta{
 			Type: reflect.TypeOf((*marketv0.IMarket)(nil)).Elem(),
 			ParseOpt: util.InterfaceParseOption{
 				ImportPath: "github.com/filecoin-project/venus/venus-shared/api/market/v0",
 				IncludeAll: true,
 			},
-			RPCMeta: util.RPCMeta{
+			RPCMeta: apimeta.RPCMeta{
 				Version:         0,
 				MethodNamespace: "VENUS_MARKET",
 			},
 		},
-		util.APIMeta{
+		apimeta.APIMeta{
 			Type: reflect.TypeOf((*marketv1.IMarket)(nil)).Elem(),
 			ParseOpt: util.InterfaceParseOption{
 				ImportPath: "github.com/filecoin-project/venus/venus-shared/api/market/v1",
 				IncludeAll: true,
 			},
-			RPCMeta: util.RPCMeta{
+			RPCMeta: apimeta.RPCMeta{
 				Version:         1,
 				MethodNamespace: "VENUS_MARKET",
 			},
 		},
-		util.APIMeta{
+		apimeta.APIMeta{
 			Type: reflect.TypeOf((*market_client.IMarketClient)(nil)).Elem(),
 			ParseOpt: util.InterfaceParseOption{
 				ImportPath: "github.com/filecoin-project/venus/venus-shared/api/market/client",
 				IncludeAll: true,
 			},
-			RPCMeta: util.RPCMeta{
+			RPCMeta: apimeta.RPCMeta{
 				Version:         0,
 				MethodNamespace: "VENUS_MARKET_CLIENT",
 			},
@@ -115,7 +116,7 @@ func init() {
 	)
 }
 
-var ApiTargets []util.APIMeta
+var ApiTargets []apimeta.APIMeta
 
 func StructName(ifaceName string) string {
 	return ifaceName + "Struct"
