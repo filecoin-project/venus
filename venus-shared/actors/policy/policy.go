@@ -106,7 +106,6 @@ import (
 
 	market20 "github.com/filecoin-project/go-state-types/builtin/v20/market"
 	miner20 "github.com/filecoin-project/go-state-types/builtin/v20/miner"
-	verifreg20 "github.com/filecoin-project/go-state-types/builtin/v20/verifreg"
 
 	paych20 "github.com/filecoin-project/go-state-types/builtin/v20/paych"
 )
@@ -384,8 +383,6 @@ func SetMinVerifiedDealSize(size abi.StoragePower) {
 	verifreg18.MinVerifiedDealSize = size
 
 	verifreg19.MinVerifiedDealSize = size
-
-	verifreg20.MinVerifiedDealSize = size
 
 }
 

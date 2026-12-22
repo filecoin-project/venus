@@ -63,7 +63,6 @@ SOURCES IN chain/actors:
 	builtin/datacap/v17.go
 	builtin/datacap/v18.go
 	builtin/datacap/v19.go
-	builtin/datacap/v20.go
 	builtin/datacap/v9.go
 	builtin/evm/evm.go
 	builtin/evm/v10.go
@@ -124,6 +123,7 @@ SOURCES IN chain/actors:
 	builtin/miner/diff.go
 	builtin/miner/diff_deadlines.go
 	builtin/miner/miner.go
+	builtin/miner/miner_test.go
 	builtin/miner/utils.go
 	builtin/miner/v0.go
 	builtin/miner/v10.go
@@ -309,7 +309,6 @@ SOURCES IN chain/actors:
 	builtin/verifreg/v18.go
 	builtin/verifreg/v19.go
 	builtin/verifreg/v2.go
-	builtin/verifreg/v20.go
 	builtin/verifreg/v3.go
 	builtin/verifreg/v4.go
 	builtin/verifreg/v5.go
