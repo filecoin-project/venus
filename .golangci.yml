@@ -1,60 +1,98 @@
-linters:
-  disable-all: true
-  enable:
-    - gofmt
-    - govet
-    - misspell
-    - goconst
-    - errcheck
-    - unconvert
-    - staticcheck
-    - unused
-    - stylecheck
-    - gosimple
-    - goimports
-issues:
-  exclude:
-    - "func name will be used as test\\.Test.* by other packages, and that stutters; consider calling this"
-    - "Potential file inclusion via variable"
-    - "should have( a package)? comment"
-    - "Error return value of `logging.SetLogLevel` is not checked"
-    - "(func|method) \\w+ should be \\w+"
-    - "(type|var|struct field|(method|func) parameter) `\\w+` should be `\\w+`"
-    - "(G306|G301|G307|G108|G302|G204|G104)"
-    - "don't use ALL_CAPS in Go names"
-    - "string .* has .* occurrences, make it a constant"
-    - "a blank import should be only in a main or test package, or have a comment justifying it"
-    - "package comment should be of the form"
-    - "should be of the form"
-    - "SA1006"
-
-  exclude-rules:
-    - path: pkg/constants
-      linters:
-        - errcheck
-    - path: pkg/specactors
-      linters:
-        - errcheck
-  exclude-use-default: false
-
-linters-settings:
-  goconst:
-    min-occurrences: 6
-  govet:
-    disable:
-      - printf
-
+version: "2"
 run:
   concurrency: 2
-  skip-dirs:
-    - pkg/constants$
-    - pkg/util/test$
-    - venus-shared/actors/adt$
-    - venus-shared/actors/aerrors$
-    - venus-shared/actors/builtin$
-    - venus-shared/actors/policy$
-    - pkg/vm$
-    - pkg/market$
-    - cmd$
-  skip-files:
-    - ".*_gen\\.go$" # skip auto generated go files
+linters:
+  default: none
+  enable:
+    - errcheck
+    - goconst
+    - govet
+    - misspell
+    - staticcheck
+    - unconvert
+    - unused
+  settings:
+    goconst:
+      min-occurrences: 6
+    govet:
+      disable:
+        - printf
+    staticcheck:
+      checks:
+        - all
+        - -QF*
+        - -ST1000
+        - -ST1003
+        - -ST1016
+        - -ST1020
+        - -ST1021
+        - -ST1022
+  exclusions:
+    generated: lax
+    rules:
+      - linters:
+          - errcheck
+        path: pkg/constants
+      - linters:
+          - errcheck
+        path: pkg/specactors
+      - path: (.+)\.go$
+        text: func name will be used as test\.Test.* by other packages, and that stutters; consider calling this
+      - path: (.+)\.go$
+        text: Potential file inclusion via variable
+      - path: (.+)\.go$
+        text: should have( a package)? comment
+      - path: (.+)\.go$
+        text: Error return value of `logging.SetLogLevel` is not checked
+      - path: (.+)\.go$
+        text: (func|method) \w+ should be \w+
+      - path: (.+)\.go$
+        text: (type|var|struct field|(method|func) parameter) `\w+` should be `\w+`
+      - path: (.+)\.go$
+        text: (G306|G301|G307|G108|G302|G204|G104)
+      - path: (.+)\.go$
+        text: don't use ALL_CAPS in Go names
+      - path: (.+)\.go$
+        text: string .* has .* occurrences, make it a constant
+      - path: (.+)\.go$
+        text: a blank import should be only in a main or test package, or have a comment justifying it
+      - path: (.+)\.go$
+        text: package comment should be of the form
+      - path: (.+)\.go$
+        text: should be of the form
+      - path: (.+)\.go$
+        text: SA1006
+    paths:
+      - (^|/)pkg/constants/
+      - (^|/)pkg/util/test/
+      - (^|/)venus-shared/actors/adt/
+      - (^|/)venus-shared/actors/aerrors/
+      - (^|/)venus-shared/actors/builtin/
+      - (^|/)venus-shared/actors/policy/
+      - (^|/)pkg/vm/
+      - (^|/)pkg/market/
+      - (^|/)cmd/
+      - .*_gen\.go$
+      - third_party$
+      - builtin$
+      - examples$
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  exclusions:
+    generated: lax
+    paths:
+      - (^|/)pkg/constants/
+      - (^|/)pkg/util/test/
+      - (^|/)venus-shared/actors/adt/
+      - (^|/)venus-shared/actors/aerrors/
+      - (^|/)venus-shared/actors/builtin/
+      - (^|/)venus-shared/actors/policy/
+      - (^|/)pkg/vm/
+      - (^|/)pkg/market/
+      - (^|/)cmd/
+      - .*_gen\.go$
+      - third_party$
+      - builtin$
+      - examples$
