@@ -236,7 +236,7 @@ func TestStateTreeConsistency(t *testing.T) {
 	}
 }
 
-// TestVersionForNetwork covers the network -> state tree version mapping up to nv29,
+// TestVersionForNetwork covers the network -> state tree version mapping up to nv30,
 // mirroring lotus chain/state/statetree.go.
 func TestVersionForNetwork(t *testing.T) {
 	tf.UnitTest(t)
@@ -255,6 +255,7 @@ func TestVersionForNetwork(t *testing.T) {
 		network.Version27: StateTreeVersion5,
 		network.Version28: StateTreeVersion5,
 		network.Version29: StateTreeVersion5,
+		network.Version30: StateTreeVersion5,
 	}
 	for nv, want := range cases {
 		got, err := VersionForNetwork(nv)
@@ -262,5 +263,5 @@ func TestVersionForNetwork(t *testing.T) {
 		assert.Equalf(t, want, got, "network version %d", nv)
 	}
 
-	assert.Panics(t, func() { _, _ = VersionForNetwork(network.Version(30)) })
+	assert.Panics(t, func() { _, _ = VersionForNetwork(network.Version(31)) })
 }

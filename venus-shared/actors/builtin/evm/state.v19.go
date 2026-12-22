@@ -6,6 +6,7 @@ import (
 	"github.com/ipfs/go-cid"
 
 	"github.com/filecoin-project/go-state-types/abi"
+
 	"github.com/filecoin-project/venus/venus-shared/actors/adt"
 
 	evm19 "github.com/filecoin-project/go-state-types/builtin/v19/evm"
@@ -44,7 +45,7 @@ func (s *state19) Nonce() (uint64, error) {
 }
 
 func (s *state19) IsAlive() (bool, error) {
-	return s.State.Tombstone == nil, nil
+	return s.Tombstone == nil, nil
 }
 
 func (s *state19) GetState() interface{} {
@@ -52,11 +53,11 @@ func (s *state19) GetState() interface{} {
 }
 
 func (s *state19) GetBytecodeCID() (cid.Cid, error) {
-	return s.State.Bytecode, nil
+	return s.Bytecode, nil
 }
 
 func (s *state19) GetBytecodeHash() ([32]byte, error) {
-	return s.State.BytecodeHash, nil
+	return s.BytecodeHash, nil
 }
 
 func (s *state19) GetBytecode() ([]byte, error) {

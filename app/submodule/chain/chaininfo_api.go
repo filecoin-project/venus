@@ -766,6 +766,7 @@ func (cia *chainInfoAPI) StateGetNetworkParams(ctx context.Context) (*types.Netw
 			UpgradeGoldenWeekHeight:  cfg.NetworkParams.ForkUpgradeParam.UpgradeGoldenWeekHeight,
 			UpgradeFireHorseHeight:   cfg.NetworkParams.ForkUpgradeParam.UpgradeFireHorseHeight,
 			UpgradeSolsticeHeight:    cfg.NetworkParams.ForkUpgradeParam.UpgradeSolsticeHeight,
+			UpgradeXxHeight:          cfg.NetworkParams.ForkUpgradeParam.UpgradeXxHeight,
 		},
 		Eip155ChainID: cfg.NetworkParams.Eip155ChainID,
 	}

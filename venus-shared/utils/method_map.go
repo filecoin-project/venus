@@ -67,6 +67,7 @@ func loadMethodsMap() {
 	actors = append(actors, actorsWithVersion{av: actorstypes.Version17, actors: builtin.MakeRegistry(actorstypes.Version17)})
 	actors = append(actors, actorsWithVersion{av: actorstypes.Version18, actors: builtin.MakeRegistry(actorstypes.Version18)})
 	actors = append(actors, actorsWithVersion{av: actorstypes.Version19, actors: builtin.MakeRegistry(actorstypes.Version19)})
+	actors = append(actors, actorsWithVersion{av: actorstypes.Version20, actors: builtin.MakeRegistry(actorstypes.Version20)})
 
 	for _, awv := range actors {
 		for _, actor := range awv.actors {

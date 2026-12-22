@@ -481,7 +481,7 @@ func (d *deadline17) LoadPartition(idx uint64) (Partition, error) {
 }
 
 func (d *deadline17) ForEachPartition(cb func(uint64, Partition) error) error {
-	ps, err := d.Deadline.PartitionsArray(d.store)
+	ps, err := d.PartitionsArray(d.store)
 	if err != nil {
 		return err
 	}
@@ -498,7 +498,7 @@ func (d *deadline17) PartitionsChanged(other Deadline) (bool, error) {
 		return true, nil
 	}
 
-	return !d.Deadline.Partitions.Equals(other17.Deadline.Partitions), nil
+	return !d.Partitions.Equals(other17.Partitions), nil
 }
 
 func (d *deadline17) PartitionsPoSted() (bitfield.BitField, error) {
@@ -524,19 +524,19 @@ func (d *deadline17) DailyFee() (abi.TokenAmount, error) {
 }
 
 func (p *partition17) AllSectors() (bitfield.BitField, error) {
-	return p.Partition.Sectors, nil
+	return p.Sectors, nil
 }
 
 func (p *partition17) FaultySectors() (bitfield.BitField, error) {
-	return p.Partition.Faults, nil
+	return p.Faults, nil
 }
 
 func (p *partition17) RecoveringSectors() (bitfield.BitField, error) {
-	return p.Partition.Recoveries, nil
+	return p.Recoveries, nil
 }
 
 func (p *partition17) UnprovenSectors() (bitfield.BitField, error) {
-	return p.Partition.Unproven, nil
+	return p.Unproven, nil
 }
 
 func fromV17SectorOnChainInfo(v17 miner17.SectorOnChainInfo) SectorOnChainInfo {

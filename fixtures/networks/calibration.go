@@ -78,6 +78,7 @@ func Calibration() *NetworkConf {
 				UpgradeGoldenWeekHeight:              3007294, // 2025-09-10T23:00:00Z
 				UpgradeFireHorseHeight:               3694534, // 2026-05-07T14:00:00Z
 				UpgradeSolsticeHeight:                4109133, // 2026-09-28T12:59:30Z
+				UpgradeXxHeight:                      config.UpgradeHeightUnscheduled,
 			},
 			SolsticeRewardBootstrapParams: config.SolsticeRewardBootstrapParams{
 				SWATimelockEpochs:                 builtin2.EpochsInHour * 6,

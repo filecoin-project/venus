@@ -393,6 +393,7 @@ type ForkUpgradeConfig struct {
 	UpgradeGoldenWeekHeight              abi.ChainEpoch `json:"upgradeGoldenWeekHeight"`
 	UpgradeFireHorseHeight               abi.ChainEpoch `json:"upgradeFireHorseHeight"`
 	UpgradeSolsticeHeight                abi.ChainEpoch `json:"upgradeSolsticeHeight"`
+	UpgradeXxHeight                      abi.ChainEpoch `json:"upgradeXxHeight"`
 }
 
 // UpgradeHeightUnscheduled parks an upgrade beyond any epoch the chain will reach, marking it
@@ -445,7 +446,8 @@ var DefaultForkUpgradeParam = &ForkUpgradeConfig{
 	UpgradeTockFixHeight:                 -29,
 	UpgradeGoldenWeekHeight:              5348280,
 	UpgradeFireHorseHeight:               -32,                      // disabled: a second UpgradeHeightUnscheduled placeholder fails Validate's strictly-increasing height check
-	UpgradeSolsticeHeight:                UpgradeHeightUnscheduled, // Placeholder height for Solstice, to be updated when Solstice upgrade details are finalized
+	UpgradeSolsticeHeight:                -33,                      // disabled: the nv30 placeholder holds the unscheduled slot
+	UpgradeXxHeight:                      UpgradeHeightUnscheduled, // Placeholder height for nv30, to be updated once the upgrade is named and scheduled
 }
 
 func newDefaultNetworkParamsConfig() *NetworkParamsConfig {

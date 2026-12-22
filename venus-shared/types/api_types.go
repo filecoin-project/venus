@@ -488,6 +488,7 @@ type ForkUpgradeParams struct {
 	UpgradeGoldenWeekHeight  abi.ChainEpoch
 	UpgradeFireHorseHeight   abi.ChainEpoch
 	UpgradeSolsticeHeight    abi.ChainEpoch
+	UpgradeXxHeight          abi.ChainEpoch
 }
 
 type NodeStatus struct {
