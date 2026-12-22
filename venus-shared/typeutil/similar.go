@@ -238,7 +238,7 @@ func Similar(a, b interface{}, codecFlag CodecFlag, smode SimilarMode, stack ...
 
 		yes = true
 
-	case reflect.Ptr:
+	case reflect.Pointer:
 		elemMatch, elemReason := Similar(atyp.Elem(), btyp.Elem(), codecFlag, smode, stack...)
 		if !elemMatch {
 			reason = reasonWrap(elemReason, ReasonPtrElememnt)

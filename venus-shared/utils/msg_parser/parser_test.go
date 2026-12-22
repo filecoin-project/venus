@@ -153,7 +153,7 @@ func (c testCase) wantArgs(t *testing.T, p reflect.Type) interface{} {
 	if p == nil {
 		return nil
 	}
-	if p.Kind() == reflect.Ptr {
+	if p.Kind() == reflect.Pointer {
 		p = p.Elem()
 	}
 	i := reflect.New(p).Interface()
@@ -171,7 +171,7 @@ func (c testCase) wantRet(t *testing.T, p reflect.Type) interface{} {
 	if p == nil {
 		return nil
 	}
-	if p.Kind() == reflect.Ptr {
+	if p.Kind() == reflect.Pointer {
 		p = p.Elem()
 	}
 	i := reflect.New(p).Interface()

@@ -17,7 +17,7 @@ func ValueSetNReset(t *testing.T, name string, onSet func(), onReset func(), vse
 	for i := 0; i < psize/2; i++ {
 		pi := i * 2
 		ptr := reflect.ValueOf(vsets[pi])
-		require.Equalf(t, ptr.Type().Kind(), reflect.Ptr, "#%d param should be pointer to the target value for case %s", i, name)
+		require.Equalf(t, ptr.Type().Kind(), reflect.Pointer, "#%d param should be pointer to the target value for case %s", i, name)
 		ptrs[i] = ptr
 
 		originVal := reflect.New(ptr.Elem().Type())
