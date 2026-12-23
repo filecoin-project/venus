@@ -131,6 +131,11 @@ var replacers = [][2]string{
 		"                qaSectorPower,\n            ), nil\n        {{- end}}",
 		"                qaSectorPower,\n                {{if (ge . 20)}}reward{{.}}.Denom,{{end}}\n            ), nil\n        {{- end}}",
 	},
+	// FIP-0119 doubles the sector max lifetime from nv30; the pinned lotus template predates the Version30 branch.
+	{
+		"func GetSectorMaxLifetime(proof abi.RegisteredSealProof, nwVer network.Version) abi.ChainEpoch {\n\tif nwVer <= network.Version10 {\n\t\treturn builtin4.SealProofPoliciesV0[proof].SectorMaxLifetime\n\t}\n\n\treturn builtin.SealProofPoliciesV11[proof].SectorMaxLifetime\n}",
+		"func GetSectorMaxLifetime(proof abi.RegisteredSealProof, nwVer network.Version) abi.ChainEpoch {\n\tswitch {\n\tcase nwVer <= network.Version10:\n\t\treturn builtin4.SealProofPoliciesV0[proof].SectorMaxLifetime\n\tcase nwVer < network.Version30:\n\t\treturn builtin.SealProofPoliciesV11[proof].SectorMaxLifetime\n\tdefault:\n\t\treturn builtin.SealProofPoliciesV30[proof].SectorMaxLifetime\n\t}\n}",
+	},
 }
 
 func findActorsPkgDir() (string, error) {
