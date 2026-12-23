@@ -26,7 +26,7 @@ func WithSliceLen(size int) OptionFunc {
 
 func Provide(t *testing.T, dst interface{}, options ...interface{}) {
 	rval := reflect.ValueOf(dst)
-	if kind := rval.Kind(); kind != reflect.Ptr {
+	if kind := rval.Kind(); kind != reflect.Pointer {
 		t.Fatalf("value provider can only be applied on to pointers, got %T", dst)
 	}
 
@@ -204,7 +204,7 @@ func (r *valueProviderRegistry) provide(t *testing.T, rval reflect.Value) {
 
 		return
 
-	case reflect.Ptr:
+	case reflect.Pointer:
 		if rval.IsNil() {
 			rval.Set(reflect.New(rtyp.Elem()))
 		}
