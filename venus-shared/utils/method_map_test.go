@@ -2,7 +2,6 @@ package utils
 
 import (
 	"fmt"
-	"slices"
 	"testing"
 
 	actortypes "github.com/filecoin-project/go-state-types/actors"
@@ -41,13 +40,25 @@ func TestMethodMap(t *testing.T) {
 }
 
 func checkActorCode(t *testing.T, actorVersion actortypes.Version, actorCode cid.Cid, actorName, networkName string) {
-	// Versions that do not ship an actor source have no method definitions for its code CID;
-	// FIP-0121 removes datacap and verifiedregistry from the v20 actor sources this way.
-	if !slices.Contains(manifest.GetBuiltinActorsKeys(actorVersion), actorName) {
-		return
+	actorKeysWithVersion := map[string]actortypes.Version{
+		// DatacapKey is only available from actor v9 and above
+		manifest.DatacapKey: actortypes.Version9,
+
+		// EamKey EvmKey PlaceholderKey EthAccountKey is only available from actor v10 and above
+		manifest.EamKey:         actortypes.Version10,
+		manifest.EvmKey:         actortypes.Version10,
+		manifest.PlaceholderKey: actortypes.Version10,
+		manifest.EthAccountKey:  actortypes.Version10,
 	}
 
-	_, ok := MethodsMap[actorCode]
+	ver, ok := actorKeysWithVersion[actorName]
+	if ok {
+		if actorVersion < ver {
+			return
+		}
+	}
+
+	_, ok = MethodsMap[actorCode]
 	comment := fmt.Sprintf("actor %s not found: %s %d %s", actorCode, networkName, actorVersion, actorName)
 	assert.Truef(t, ok, comment)
 
