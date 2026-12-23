@@ -30,10 +30,10 @@ func load{{.v}}(store adt.Store, root cid.Cid) (State, error) {
 	return &out, nil
 }
 
-func make{{.v}}(store adt.Store{{if (ge .v 8)}}, builtinActors cid.Cid{{end}}) (State, error) {
+func make{{.v}}(store adt.Store{{if (and (ge .v 8) (lt .v 20))}}, builtinActors cid.Cid{{end}}) (State, error) {
 	out := state{{.v}}{store: store}
 	out.State = system{{.v}}.State{
-	{{if (ge .v 8)}}BuiltinActors: builtinActors,{{end}}
+	{{if (and (ge .v 8) (lt .v 20))}}BuiltinActors: builtinActors,{{end}}
 	}
 	return &out, nil
 }
@@ -48,7 +48,7 @@ func (s *state{{.v}}) GetState() interface{} {
 }
 
 func (s *state{{.v}}) GetBuiltinActors() cid.Cid {
-{{if (le .v 7)}}
+{{if (or (le .v 7) (ge .v 20))}}
 	return cid.Undef
 {{else}}
 	return s.BuiltinActors
@@ -58,6 +58,8 @@ func (s *state{{.v}}) GetBuiltinActors() cid.Cid {
 func (s *state{{.v}}) SetBuiltinActors(c cid.Cid) error {
 {{if (le .v 7)}}
 	return xerrors.New("cannot set manifest cid before v8")
+{{else if (ge .v 20)}}
+	return xerrors.New("system actor state has no manifest cid from v20")
 {{else}}
 	s.BuiltinActors = c
 	return nil

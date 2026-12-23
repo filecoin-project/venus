@@ -9,7 +9,7 @@ import (
 
 	"github.com/urfave/cli/v2"
 
-	"github.com/filecoin-project/venus/venus-devtool/util"
+	"github.com/filecoin-project/venus/venus-devtool/util/apimeta"
 )
 
 var checksumCmd = &cli.Command{
@@ -17,7 +17,7 @@ var checksumCmd = &cli.Command{
 	Flags: []cli.Flag{},
 	Action: func(cctx *cli.Context) error {
 		var buf bytes.Buffer
-		for _, pair := range util.ChainAPIPairs {
+		for _, pair := range apimeta.ChainAPIPairs {
 			rt := pair.Lotus.Type
 			fmt.Printf("%s:\n", rt)
 			for mi := 0; mi < rt.NumMethod(); mi++ {

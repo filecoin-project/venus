@@ -7,6 +7,7 @@ import (
 	"github.com/urfave/cli/v2"
 
 	"github.com/filecoin-project/venus/venus-devtool/util"
+	"github.com/filecoin-project/venus/venus-devtool/util/apimeta"
 )
 
 var permCmd = &cli.Command{
@@ -16,7 +17,7 @@ var permCmd = &cli.Command{
 		if err := util.LoadExtraInterfaceMeta(); err != nil {
 			return err
 		}
-		for _, pair := range util.ChainAPIPairs {
+		for _, pair := range apimeta.ChainAPIPairs {
 			originMetas, err := parsePermMetas(pair.Lotus.ParseOpt)
 			if err != nil {
 				log.Fatalln("parse lotus api interfaces:", err)
@@ -74,7 +75,7 @@ func parsePermMetas(opt util.InterfaceParseOption) ([]permMeta, error) {
 				pkg:   opt.ImportPath,
 				iface: iface.Name,
 				meth:  ifMeth.Name,
-				perm:  util.GetAPIMethodPerm(ifMeth),
+				perm:  apimeta.GetAPIMethodPerm(ifMeth),
 			})
 		}
 	}

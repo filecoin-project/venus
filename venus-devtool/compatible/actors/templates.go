@@ -49,6 +49,88 @@ var replacers = [][2]string{
 	{"xerrors.Errorf", "fmt.Errorf"},
 	// fixed: actors/builtin/miner/state.v9.go:61:10: fmt.Errorf format %w has arg r of wrong type interface{}
 	{"failed to get available balance: %w", "failed to get available balance: %v"},
+	// FIP-0121 removes the verifreg and datacap actors in version 20, so skip them there.
+	{
+		`            verifreg{{.}} "github.com/filecoin-project/go-state-types/builtin/v{{.}}/verifreg"`,
+		`            {{if (lt . 20)}}verifreg{{.}} "github.com/filecoin-project/go-state-types/builtin/v{{.}}/verifreg"{{end}}`,
+	},
+	{
+		`            datacap{{.}} "github.com/filecoin-project/go-state-types/builtin/v{{.}}/datacap"`,
+		`            {{if (lt . 20)}}datacap{{.}} "github.com/filecoin-project/go-state-types/builtin/v{{.}}/datacap"{{end}}`,
+	},
+	{
+		`                        case manifest.VerifregKey:
+                            registry = append(registry, RegistryEntry{
+                                code: codeID,
+                                methods: verifreg{{.}}.Methods,
+                                state:   new(verifreg{{.}}.State),
+                            })
+                        {{if (ge . 9)}}case manifest.DatacapKey:
+                            registry = append(registry, RegistryEntry{
+                                code:    codeID,
+                                methods: datacap{{.}}.Methods,
+                                state:   new(datacap{{.}}.State),
+                            }){{end}}`,
+		`                        {{if (lt . 20)}}case manifest.VerifregKey:
+                            registry = append(registry, RegistryEntry{
+                                code: codeID,
+                                methods: verifreg{{.}}.Methods,
+                                state:   new(verifreg{{.}}.State),
+                            })
+                        {{if (ge . 9)}}case manifest.DatacapKey:
+                            registry = append(registry, RegistryEntry{
+                                code:    codeID,
+                                methods: datacap{{.}}.Methods,
+                                state:   new(datacap{{.}}.State),
+                            }){{end}}{{end}}`,
+	},
+	{
+		"\t\tverifreg{{.}}.MinVerifiedDealSize = size",
+		"\t\t{{if (lt . 20)}}verifreg{{.}}.MinVerifiedDealSize = size{{end}}",
+	},
+	// Version 20 drops the power ramp fields, the reward ramp arguments and the system actor manifest cid.
+	{
+		`{{if (ge .v 15)}}s.State.RampStartEpoch{{else}}0{{end}}`,
+		`{{if (and (ge .v 15) (lt .v 20))}}s.State.RampStartEpoch{{else}}0{{end}}`,
+	},
+	{
+		`{{if (ge .v 15)}}s.State.RampDurationEpochs{{else}}0{{end}}`,
+		`{{if (and (ge .v 15) (lt .v 20))}}s.State.RampDurationEpochs{{else}}0{{end}}`,
+	},
+	{
+		`{{if (ge .v 15)}}return miner{{.v}}.InitialPledgeForPower(`,
+		`{{if (and (ge .v 15) (lt .v 20))}}return miner{{.v}}.InitialPledgeForPower(`,
+	},
+	{
+		`{{if (ge .v 8)}}BuiltinActors: builtinActors,{{end}}`,
+		`{{if (and (ge .v 8) (lt .v 20))}}BuiltinActors: builtinActors,{{end}}`,
+	},
+	{
+		`{{if (ge . 8)}}, builtinActors{{end}}`,
+		`{{if (and (ge . 8) (lt . 20))}}, builtinActors{{end}}`,
+	},
+	{
+		`{{if (ge .v 8)}}, builtinActors cid.Cid{{end}}`,
+		`{{if (and (ge .v 8) (lt .v 20))}}, builtinActors cid.Cid{{end}}`,
+	},
+	{
+		"{{if (le .v 7)}}\n\treturn cid.Undef",
+		"{{if (or (le .v 7) (ge .v 20))}}\n\treturn cid.Undef",
+	},
+	{
+		"{{if (le .v 7)}}\n\treturn xerrors.New(\"cannot set manifest cid before v8\")\n{{else}}",
+		"{{if (le .v 7)}}\n\treturn xerrors.New(\"cannot set manifest cid before v8\")\n{{else if (ge .v 20)}}\n\treturn xerrors.New(\"system actor state has no manifest cid from v20\")\n{{else}}",
+	},
+	// FIP-0122 gives the continued-fault penalty a weight; passing the weight denominator
+	// keeps the pre-v20 full penalty until the sector weight is wired in.
+	{
+		"\t\tsmoothing{{.}} \"github.com/filecoin-project/go-state-types/builtin/v{{.}}/util/smoothing\"",
+		"\t\tsmoothing{{.}} \"github.com/filecoin-project/go-state-types/builtin/v{{.}}/util/smoothing\"\n\t\t{{- if (ge . 20)}}\n\t\treward{{.}} \"github.com/filecoin-project/go-state-types/builtin/v{{.}}/reward\"\n\t\t{{- end -}}",
+	},
+	{
+		"                qaSectorPower,\n            ), nil\n        {{- end}}",
+		"                qaSectorPower,\n                {{if (ge . 20)}}reward{{.}}.Denom,{{end}}\n            ), nil\n        {{- end}}",
+	},
 }
 
 func findActorsPkgDir() (string, error) {

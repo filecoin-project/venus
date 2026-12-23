@@ -4468,7 +4468,8 @@ func (c *ChainFork) upgradeActorsV20Common(
 	}
 
 	// Perform the migration
-	newHamtRoot, err := nv30.MigrateStateTree(ctx, adtStore, manifest, stateRoot.Actors, epoch, config,
+	// TODO(FIP-0123): the v20 migration also returns the ActorTypes cid carried by the V6 state root.
+	newHamtRoot, _, err := nv30.MigrateStateTree(ctx, adtStore, manifest, stateRoot.Actors, epoch, config,
 		migrationLogger{}, cache)
 	if err != nil {
 		return cid.Undef, xerrors.Errorf("upgrading to actors v20: %w", err)

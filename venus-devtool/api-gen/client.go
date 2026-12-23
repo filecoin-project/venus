@@ -8,6 +8,7 @@ import (
 
 	"github.com/filecoin-project/venus/venus-devtool/api-gen/common"
 	"github.com/filecoin-project/venus/venus-devtool/util"
+	"github.com/filecoin-project/venus/venus-devtool/util/apimeta"
 	"github.com/urfave/cli/v2"
 )
 
@@ -133,7 +134,7 @@ func Dial{{ .APIName }}RPC(ctx context.Context, addr string, token string, reque
 }
 `
 
-func genClientForAPI(t util.APIMeta) error {
+func genClientForAPI(t apimeta.APIMeta) error {
 	ifaceMetas, astMeta, err := util.ParseInterfaceMetas(t.ParseOpt)
 	if err != nil {
 		return err
@@ -169,7 +170,7 @@ func genClientForAPI(t util.APIMeta) error {
 	}
 
 	var extendOpts bool
-	if t.Type == util.V1FullNodeElem {
+	if t.Type == apimeta.V1FullNodeElem {
 		extendOpts = true
 	}
 

@@ -238,9 +238,6 @@ import (
 	power20 "github.com/filecoin-project/go-state-types/builtin/v20/power"
 	reward20 "github.com/filecoin-project/go-state-types/builtin/v20/reward"
 	system20 "github.com/filecoin-project/go-state-types/builtin/v20/system"
-	verifreg20 "github.com/filecoin-project/go-state-types/builtin/v20/verifreg"
-
-	datacap20 "github.com/filecoin-project/go-state-types/builtin/v20/datacap"
 
 	eam20 "github.com/filecoin-project/go-state-types/builtin/v20/eam"
 	ethaccount20 "github.com/filecoin-project/go-state-types/builtin/v20/ethaccount"
@@ -1573,18 +1570,6 @@ func MakeRegistry(av actorstypes.Version) []RegistryEntry {
 					code:    codeID,
 					methods: system20.Methods,
 					state:   new(system20.State),
-				})
-			case manifest.VerifregKey:
-				registry = append(registry, RegistryEntry{
-					code:    codeID,
-					methods: verifreg20.Methods,
-					state:   new(verifreg20.State),
-				})
-			case manifest.DatacapKey:
-				registry = append(registry, RegistryEntry{
-					code:    codeID,
-					methods: datacap20.Methods,
-					state:   new(datacap20.State),
 				})
 
 			case manifest.EvmKey:

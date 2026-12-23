@@ -41,7 +41,7 @@ func ExecuteMessageVector(r Reporter, v string, vector *schema.TestVector, varia
 	// Load the CAR into a new temporary blockstore.
 	bs, err := LoadVectorCAR(vector.CAR)
 	if err != nil {
-		r.Fatalf("failed to load the vector CAR: %w", err)
+		r.Fatalf("failed to load the vector CAR: %v", err)
 	}
 	// Create a new Driver.
 	driver := NewDriver(ctx, vector.Selector, DriverOpts{DisableVMFlush: true})
@@ -98,7 +98,7 @@ func ExecuteTipsetVector(r Reporter, v string, vector *schema.TestVector, varian
 	// Load the vector CAR into a new temporary blockstore.
 	bs, err := LoadVectorCAR(vector.CAR)
 	if err != nil {
-		r.Fatalf("failed to load the vector CAR: %w", err)
+		r.Fatalf("failed to load the vector CAR: %v", err)
 	}
 
 	// Create a new Driver.

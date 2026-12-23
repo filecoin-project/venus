@@ -9,14 +9,14 @@ import (
 
 	"github.com/filecoin-project/venus/venus-shared/typeutil"
 
-	"github.com/filecoin-project/venus/venus-devtool/util"
+	"github.com/filecoin-project/venus/venus-devtool/util/apimeta"
 )
 
 var diffCmd = &cli.Command{
 	Name:  "diff",
 	Flags: []cli.Flag{},
 	Action: func(cctx *cli.Context) error {
-		for _, pair := range util.ChainAPIPairs {
+		for _, pair := range apimeta.ChainAPIPairs {
 			showDiff(pair.Venus.Type, pair.Lotus.Type)
 		}
 		return nil

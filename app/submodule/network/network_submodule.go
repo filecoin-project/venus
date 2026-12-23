@@ -167,7 +167,7 @@ func NewNetworkSubmodule(ctx context.Context,
 		return nil, err
 	}
 
-	router, err := makeDHT(ctx, rawHost, config, networkName, cfg.PubsubConfig.Bootstrapper)
+	router, err := makeDHT(rawHost, config, networkName, cfg.PubsubConfig.Bootstrapper)
 	if err != nil {
 		return nil, err
 	}
@@ -388,7 +388,7 @@ func buildHost(_ context.Context, config networkConfig, libP2pOpts []libp2p.Opti
 	return libp2p.New(opts...)
 }
 
-func makeDHT(ctx context.Context, h types.RawHost, config networkConfig, networkName string, bootstrapper bool) (routing.Routing, error) {
+func makeDHT(h types.RawHost, config networkConfig, networkName string, bootstrapper bool) (routing.Routing, error) {
 	mode := dht.ModeAuto
 	if bootstrapper {
 		mode = dht.ModeServer
@@ -402,9 +402,7 @@ func makeDHT(ctx context.Context, h types.RawHost, config networkConfig, network
 		dht.DisableProviders(), // do not add dht bootstrap.make the peer-mgr unable to work
 		dht.DisableValues(),
 	}
-	r, err := dht.New(
-		ctx, h, opts...,
-	)
+	r, err := dht.New(h, opts...)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to setup routing")
 	}

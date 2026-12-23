@@ -11,9 +11,10 @@ import (
 
 	"github.com/filecoin-project/venus/venus-devtool/api-gen/common"
 	"github.com/filecoin-project/venus/venus-devtool/util"
+	"github.com/filecoin-project/venus/venus-devtool/util/apimeta"
 )
 
-func GenProxyForAPI(t util.APIMeta) error {
+func GenProxyForAPI(t apimeta.APIMeta) error {
 	opt := t.ParseOpt
 	opt.ResolveImports = true
 	ifaceMetas, astMeta, err := util.ParseInterfaceMetas(opt)
@@ -168,7 +169,7 @@ func writeStruct(dst *bytes.Buffer, ifaceMeta *util.InterfaceMeta, astMeta *util
 			dst.WriteString(strings.ReplaceAll(tmpBuf.String(), "\n\t", ""))
 			tmpBuf.Reset()
 
-			_, _ = fmt.Fprint(dst, util.GetMethodComment(meth))
+			_, _ = fmt.Fprint(dst, apimeta.GetMethodComment(meth))
 		}
 
 		_, _ = fmt.Fprint(dst, structInternalTail)
