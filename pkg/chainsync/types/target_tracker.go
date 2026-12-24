@@ -353,8 +353,8 @@ func (tq *TargetTracker) widen(t *Target) (*Target, bool) {
 	return t, true
 }
 
-// Pop removes and returns the highest priority syncing target. If there is
-// nothing in the queue the second argument returns false
+// Select returns the first idle target in the queue without removing it.
+// If no target is idle, Select returns nil and false.
 func (tq *TargetTracker) Select() (*Target, bool) {
 	tq.lk.Lock()
 	defer tq.lk.Unlock()
@@ -413,7 +413,7 @@ func (tq *TargetTracker) Len() int {
 	return tq.q.Len()
 }
 
-// Buckets returns the number of targets in the queue.
+// Buckets returns the underlying slice of queued targets.
 func (tq *TargetTracker) Buckets() TargetBuckets {
 	return tq.q
 }
