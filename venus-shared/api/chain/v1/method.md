@@ -160,6 +160,7 @@ curl http://<ip>:<port>/rpc/v1 -X POST -H "Content-Type: application/json"  -H "
   * [MpoolSetConfig](#mpoolsetconfig)
   * [MpoolSub](#mpoolsub)
 * [MinerState](#minerstate)
+  * [StateActorTypes](#stateactortypes)
   * [StateAllMinerFaults](#stateallminerfaults)
   * [StateChangedActors](#statechangedactors)
   * [StateCirculatingSupply](#statecirculatingsupply)
@@ -1414,6 +1415,7 @@ Response: `"f01234"`
 
 ### StateActorCodeCIDs
 StateActorCodeCIDs returns the CIDs of all the builtin actors for the given network version
+Use StateActorTypes for the table installed in a particular state.
 
 
 Perms: read
@@ -1429,6 +1431,7 @@ Response: `{}`
 
 ### StateActorManifestCID
 StateActorManifestCID returns the CID of the builtin actors manifest for the given network version
+Use StateActorTypes for the manifest installed in a particular state.
 
 
 Perms: read
@@ -5060,6 +5063,47 @@ Response:
 ```
 
 ## MinerState
+
+### StateActorTypes
+StateActorTypes returns the builtin actor table for a state. With StateRoot set,
+tsk must be empty. Otherwise tsk selects its parent state, defaulting to head.
+
+
+Perms: read
+
+Inputs:
+```json
+[
+  {
+    "StateRoot": {
+      "/": "bafy2bzacea3wsdh6y3a36tb3skempjoxqpuyompjbmfeyf34fi3uy6uue42v4"
+    }
+  },
+  [
+    {
+      "/": "bafy2bzacea3wsdh6y3a36tb3skempjoxqpuyompjbmfeyf34fi3uy6uue42v4"
+    },
+    {
+      "/": "bafy2bzacebp3shtrn43k7g3unredz7fxn4gj533d3o43tqn2p2ipxxhrvchve"
+    }
+  ]
+]
+```
+
+Response:
+```json
+{
+  "StateVersion": 6,
+  "ActorsVersion": 42,
+  "ManifestData": {
+    "/": "bafy2bzacea3wsdh6y3a36tb3skempjoxqpuyompjbmfeyf34fi3uy6uue42v4"
+  },
+  "Manifest": {
+    "/": "bafy2bzacea3wsdh6y3a36tb3skempjoxqpuyompjbmfeyf34fi3uy6uue42v4"
+  },
+  "Codes": {}
+}
+```
 
 ### StateAllMinerFaults
 

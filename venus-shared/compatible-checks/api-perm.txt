@@ -66,6 +66,7 @@ v1: github.com/filecoin-project/venus/venus-shared/api/chain/v1 <> github.com/fi
 	- IChainInfo.ProtocolParameters
 	- IChainInfo.ResolveToKeyAddr
 	- IChainInfo.VerifyEntry
+	- IMinerState.StateActorTypes
 	- IMinerState.StateMinerSectorSize
 	- IMinerState.StateMinerWorkerAddress
 	- EthSubscriber.EthSubscription
