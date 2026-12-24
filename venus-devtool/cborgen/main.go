@@ -71,6 +71,8 @@ func main() {
 				types2.Message{},
 				types2.SignedMessage{},
 				types.ActorV4{},
+				types.ActorV5{},
+				types.ActorV6{},
 				types.Actor{},
 			},
 		},

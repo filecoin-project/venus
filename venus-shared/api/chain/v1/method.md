@@ -345,7 +345,8 @@ Response:
   },
   "Nonce": 42,
   "Balance": "0",
-  "DelegatedAddress": "f01234"
+  "DelegatedAddress": "f01234",
+  "Type": "string value"
 }
 ```
 
@@ -1200,7 +1201,8 @@ Response:
   },
   "Nonce": 42,
   "Balance": "0",
-  "DelegatedAddress": "f01234"
+  "DelegatedAddress": "f01234",
+  "Type": "string value"
 }
 ```
 
@@ -1365,7 +1367,8 @@ Response:
   },
   "Nonce": 42,
   "Balance": "0",
-  "DelegatedAddress": "f01234"
+  "DelegatedAddress": "f01234",
+  "Type": "string value"
 }
 ```
 
@@ -1546,7 +1549,8 @@ Response:
         },
         "Nonce": 42,
         "Balance": "0",
-        "DelegatedAddress": "f01234"
+        "DelegatedAddress": "f01234",
+        "Type": "string value"
       }
     },
     "GasCharges": [
@@ -1586,7 +1590,8 @@ Response:
             },
             "Nonce": 42,
             "Balance": "0",
-            "DelegatedAddress": "f01234"
+            "DelegatedAddress": "f01234",
+            "Type": "string value"
           }
         },
         "GasCharges": [
@@ -1773,7 +1778,8 @@ Response:
             },
             "Nonce": 42,
             "Balance": "0",
-            "DelegatedAddress": "f01234"
+            "DelegatedAddress": "f01234",
+            "Type": "string value"
           }
         },
         "GasCharges": [
@@ -1813,7 +1819,8 @@ Response:
                 },
                 "Nonce": 42,
                 "Balance": "0",
-                "DelegatedAddress": "f01234"
+                "DelegatedAddress": "f01234",
+                "Type": "string value"
               }
             },
             "GasCharges": [
@@ -2182,7 +2189,8 @@ Response:
         },
         "Nonce": 42,
         "Balance": "0",
-        "DelegatedAddress": "f01234"
+        "DelegatedAddress": "f01234",
+        "Type": "string value"
       }
     },
     "GasCharges": [
@@ -2222,7 +2230,8 @@ Response:
             },
             "Nonce": 42,
             "Balance": "0",
-            "DelegatedAddress": "f01234"
+            "DelegatedAddress": "f01234",
+            "Type": "string value"
           }
         },
         "GasCharges": [
@@ -5111,7 +5120,8 @@ Response:
     },
     "Nonce": 42,
     "Balance": "0",
-    "DelegatedAddress": "f01234"
+    "DelegatedAddress": "f01234",
+    "Type": "string value"
   }
 }
 ```

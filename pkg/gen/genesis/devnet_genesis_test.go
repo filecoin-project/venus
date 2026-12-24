@@ -7,11 +7,14 @@ import (
 	"github.com/filecoin-project/go-address"
 	"github.com/filecoin-project/go-state-types/abi"
 	actorstypes "github.com/filecoin-project/go-state-types/actors"
+	"github.com/filecoin-project/go-state-types/network"
+	"github.com/ipfs/go-cid"
 	"github.com/stretchr/testify/require"
 
 	"github.com/filecoin-project/venus/fixtures/networks"
 	"github.com/filecoin-project/venus/pkg/gen"
 	"github.com/filecoin-project/venus/pkg/gen/genesis"
+	"github.com/filecoin-project/venus/pkg/state/tree"
 	bstore "github.com/filecoin-project/venus/venus-shared/blockstore"
 )
 
@@ -54,4 +57,44 @@ func TestMakeInitialStateTreeAtDevnetGenesisVersion(t *testing.T) {
 				c.name, template.NetworkVersion, int(av), len(keyIDs), root)
 		})
 	}
+}
+
+// A genesis at a version whose state tree is V6 must build its tree from the actors
+// bundle manifest, since V6 roots carry actor types rather than a manifest data blob.
+func TestMakeInitialStateTreeAtStateTreeV6(t *testing.T) {
+	signer, err := address.NewFromString("t1ceb34gnsc6qk5dt6n7xg6ycwzasjhbxm3iylkiy")
+	require.NoError(t, err)
+
+	ctx := context.Background()
+	bs := bstore.NewTemporary()
+
+	template := genesis.Template{
+		NetworkVersion:   network.Version30,
+		NetworkName:      "probe",
+		Accounts:         []genesis.Actor{{Type: genesis.TAccount, Balance: abi.NewTokenAmount(0), Meta: (&genesis.AccountMeta{Owner: signer}).ActorMeta()}},
+		VerifregRootKey:  gen.DefaultVerifregRootkeyActor,
+		RemainderAccount: gen.DefaultRemainderAccountActor,
+	}
+
+	st, keyIDs, err := genesis.MakeInitialStateTree(ctx, bs, template)
+	require.NoError(t, err)
+	require.Equal(t, tree.StateTreeVersion6, st.Version())
+	require.Len(t, keyIDs, 1)
+
+	// Actors v20 drops the verifreg root key and the first verifier actors.
+	for _, id := range []uint64{80, 81} {
+		addr, err := address.NewIDAddress(id)
+		require.NoError(t, err)
+		_, found, err := st.GetActor(ctx, addr)
+		require.NoError(t, err)
+		require.False(t, found, "actor %s", addr)
+	}
+
+	root, err := st.Flush(ctx)
+	require.NoError(t, err)
+
+	sv, err := tree.VersionForNetwork(template.NetworkVersion)
+	require.NoError(t, err)
+	require.Equal(t, tree.StateTreeVersion6, sv)
+	require.NotEqual(t, cid.Undef, root)
 }

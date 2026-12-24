@@ -545,10 +545,10 @@ func (mr *MockFullNodeMockRecorder) GasEstimateMessageGas(arg0, arg1, arg2, arg3
 }
 
 // GetActor mocks base method.
-func (m *MockFullNode) GetActor(arg0 context.Context, arg1 address.Address) (*types.ActorV5, error) {
+func (m *MockFullNode) GetActor(arg0 context.Context, arg1 address.Address) (*types.Actor, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetActor", arg0, arg1)
-	ret0, _ := ret[0].(*types.ActorV5)
+	ret0, _ := ret[0].(*types.Actor)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -590,10 +590,10 @@ func (mr *MockFullNodeMockRecorder) GetFullBlock(arg0, arg1 interface{}) *gomock
 }
 
 // GetParentStateRootActor mocks base method.
-func (m *MockFullNode) GetParentStateRootActor(arg0 context.Context, arg1 *types0.TipSet, arg2 address.Address) (*types.ActorV5, error) {
+func (m *MockFullNode) GetParentStateRootActor(arg0 context.Context, arg1 *types0.TipSet, arg2 address.Address) (*types.Actor, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetParentStateRootActor", arg0, arg1, arg2)
-	ret0, _ := ret[0].(*types.ActorV5)
+	ret0, _ := ret[0].(*types.Actor)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -634,10 +634,10 @@ func (mr *MockFullNodeMockRecorder) ID(arg0 interface{}) *gomock.Call {
 }
 
 // ListActor mocks base method.
-func (m *MockFullNode) ListActor(arg0 context.Context) (map[address.Address]*types.ActorV5, error) {
+func (m *MockFullNode) ListActor(arg0 context.Context) (map[address.Address]*types.Actor, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListActor", arg0)
-	ret0, _ := ret[0].(map[address.Address]*types.ActorV5)
+	ret0, _ := ret[0].(map[address.Address]*types.Actor)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -1610,10 +1610,10 @@ func (mr *MockFullNodeMockRecorder) StateCall(arg0, arg1, arg2 interface{}) *gom
 }
 
 // StateChangedActors mocks base method.
-func (m *MockFullNode) StateChangedActors(arg0 context.Context, arg1, arg2 cid.Cid) (map[string]types.ActorV5, error) {
+func (m *MockFullNode) StateChangedActors(arg0 context.Context, arg1, arg2 cid.Cid) (map[string]types.Actor, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "StateChangedActors", arg0, arg1, arg2)
-	ret0, _ := ret[0].(map[string]types.ActorV5)
+	ret0, _ := ret[0].(map[string]types.Actor)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -1685,10 +1685,10 @@ func (mr *MockFullNodeMockRecorder) StateDecodeParams(arg0, arg1, arg2, arg3, ar
 }
 
 // StateGetActor mocks base method.
-func (m *MockFullNode) StateGetActor(arg0 context.Context, arg1 address.Address, arg2 types0.TipSetKey) (*types.ActorV5, error) {
+func (m *MockFullNode) StateGetActor(arg0 context.Context, arg1 address.Address, arg2 types0.TipSetKey) (*types.Actor, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "StateGetActor", arg0, arg1, arg2)
-	ret0, _ := ret[0].(*types.ActorV5)
+	ret0, _ := ret[0].(*types.Actor)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

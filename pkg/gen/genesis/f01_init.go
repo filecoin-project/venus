@@ -127,19 +127,21 @@ func SetupInitActor(ctx context.Context, bs bstore.Blockstore, netname string, i
 		return nil
 	}
 
-	if rootVerifier.Type == TAccount {
-		var ainfo AccountMeta
-		if err := json.Unmarshal(rootVerifier.Meta, &ainfo); err != nil {
-			return 0, nil, nil, fmt.Errorf("unmarshaling account meta: %w", err)
-		}
-		value := cbg.CborInt(80)
-		if err := amap.Put(abi.AddrKey(ainfo.Owner), &value); err != nil {
-			return 0, nil, nil, err
-		}
-	} else if rootVerifier.Type == TMultisig {
-		err := setupMsig(rootVerifier.Meta)
-		if err != nil {
-			return 0, nil, nil, fmt.Errorf("setting up root verifier msig: %w", err)
+	if av < actorstypes.Version20 {
+		if rootVerifier.Type == TAccount {
+			var ainfo AccountMeta
+			if err := json.Unmarshal(rootVerifier.Meta, &ainfo); err != nil {
+				return 0, nil, nil, fmt.Errorf("unmarshaling account meta: %w", err)
+			}
+			value := cbg.CborInt(80)
+			if err := amap.Put(abi.AddrKey(ainfo.Owner), &value); err != nil {
+				return 0, nil, nil, err
+			}
+		} else if rootVerifier.Type == TMultisig {
+			err := setupMsig(rootVerifier.Meta)
+			if err != nil {
+				return 0, nil, nil, fmt.Errorf("setting up root verifier msig: %w", err)
+			}
 		}
 	}
 

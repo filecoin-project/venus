@@ -22,6 +22,7 @@ import (
 	"github.com/filecoin-project/go-state-types/abi"
 	actorstypes "github.com/filecoin-project/go-state-types/actors"
 	"github.com/filecoin-project/go-state-types/big"
+	builtintypes "github.com/filecoin-project/go-state-types/builtin"
 	"github.com/filecoin-project/go-state-types/manifest"
 	"github.com/filecoin-project/go-state-types/network"
 	"github.com/filecoin-project/go-state-types/rt"
@@ -4468,18 +4469,17 @@ func (c *ChainFork) upgradeActorsV20Common(
 	}
 
 	// Perform the migration
-	// TODO(FIP-0123): the v20 migration also returns the ActorTypes cid carried by the V6 state root.
-	newHamtRoot, _, err := nv30.MigrateStateTree(ctx, adtStore, manifest, stateRoot.Actors, epoch, config,
+	newHamtRoot, actorTypes, err := nv30.MigrateStateTree(ctx, adtStore, manifest, stateRoot.Actors, epoch, config,
 		migrationLogger{}, cache)
 	if err != nil {
 		return cid.Undef, xerrors.Errorf("upgrading to actors v20: %w", err)
 	}
 
-	// Persist the result.
+	// Persist the result. The V6 root carries the actor types table in Info.
 	newRoot, err := adtStore.Put(ctx, &vmstate.StateRoot{
-		Version: vmstate.StateTreeVersion5,
+		Version: vmstate.StateTreeVersion6,
 		Actors:  newHamtRoot,
-		Info:    stateRoot.Info,
+		Info:    actorTypes,
 	})
 	if err != nil {
 		return cid.Undef, xerrors.Errorf("failed to persist new state root: %w", err)
@@ -4670,6 +4670,31 @@ func LiteMigration(ctx context.Context, bstore blockstoreutil.Blockstore, newAct
 			oldStateTreeVersion,
 			stateRoot.Version,
 		)
+	}
+
+	if stateRoot.Version == vmstate.StateTreeVersion6 {
+		if newStateTreeVersion != vmstate.StateTreeVersion6 {
+			return cid.Undef, fmt.Errorf("V6 code-only migration requires a V6 output, got %d", newStateTreeVersion)
+		}
+		actorsRoot, actorTypesRoot, err := migration.MigrateCodeOnly(ctx, store, stateRoot.Actors, stateRoot.Info, builtintypes.ActorTypes{
+			ActorsVersion: uint64(newAv),
+			Manifest:      newActorsManifestCid,
+		})
+		if err != nil {
+			return cid.Undef, fmt.Errorf("migrating V6 actor codes: %w", err)
+		}
+		newRoot, err := store.Put(ctx, &vmstate.StateRoot{
+			Version: vmstate.StateTreeVersion6,
+			Actors:  actorsRoot,
+			Info:    actorTypesRoot,
+		})
+		if err != nil {
+			return cid.Undef, fmt.Errorf("writing V6 state root: %w", err)
+		}
+		if err := Copy(ctx, buf, bstore, newRoot); err != nil {
+			return cid.Undef, fmt.Errorf("copying migrated tree: %w", err)
+		}
+		return newRoot, nil
 	}
 
 	st, err := vmstate.LoadState(ctx, store, root)

@@ -17,13 +17,17 @@ import (
 	cbg "github.com/whyrusleeping/cbor-gen"
 	"go.opencensus.io/trace"
 
+	actorstypes "github.com/filecoin-project/go-state-types/actors"
 	builtintypes "github.com/filecoin-project/go-state-types/builtin"
+	"github.com/filecoin-project/go-state-types/manifest"
 	states0 "github.com/filecoin-project/specs-actors/actors/states"
 	states2 "github.com/filecoin-project/specs-actors/v2/actors/states"
 	states3 "github.com/filecoin-project/specs-actors/v3/actors/states"
 	states4 "github.com/filecoin-project/specs-actors/v4/actors/states"
 	states5 "github.com/filecoin-project/specs-actors/v5/actors/states"
+	"github.com/filecoin-project/venus/venus-shared/actors"
 	"github.com/filecoin-project/venus/venus-shared/actors/adt"
+	"github.com/filecoin-project/venus/venus-shared/actors/builtin"
 	init_ "github.com/filecoin-project/venus/venus-shared/actors/builtin/init"
 	"github.com/filecoin-project/venus/venus-shared/types"
 )
@@ -67,8 +71,10 @@ const (
 	StateTreeVersion3
 	// StateTreeVersion4 corresponds to actors v5 and above.
 	StateTreeVersion4
-	// StateTreeVersion5 corresponds to actors v10 and above.
+	// StateTreeVersion5 corresponds to actors v10 through v19.
 	StateTreeVersion5
+	// StateTreeVersion6 stores actor type names and links ActorTypes from Info.
+	StateTreeVersion6
 )
 
 type StateRoot struct { //nolint
@@ -121,8 +127,11 @@ func (t *StateInfo0) UnmarshalCBOR(r io.Reader) error {
 // state stores actors state by their ID.
 type State struct {
 	root        adt.Map
+	actorsRoot  cid.Cid // CID of root when loaded or flushed.
 	version     StateTreeVersion
 	info        cid.Cid
+	actorTypes  builtintypes.ActorTypes
+	actorCodes  *manifest.Index
 	Store       cbor.IpldStore
 	lookupIDFun func(address.Address) (address.Address, error)
 
@@ -145,9 +154,10 @@ func VersionForNetwork(ver network.Version) (StateTreeVersion, error) {
 		return StateTreeVersion4, nil
 	case network.Version18, network.Version19, network.Version20, network.Version21,
 		network.Version22, network.Version23, network.Version24, network.Version25,
-		network.Version26, network.Version27, network.Version28, network.Version29,
-		network.Version30:
+		network.Version26, network.Version27, network.Version28, network.Version29:
 		return StateTreeVersion5, nil
+	case network.Version30:
+		return StateTreeVersion6, nil
 	default:
 		panic(fmt.Sprintf("unsupported network version %d", ver))
 	}
@@ -164,6 +174,8 @@ func NewState(cst cbor.IpldStore, ver StateTreeVersion) (*State, error) {
 		if err != nil {
 			return nil, err
 		}
+	case StateTreeVersion6:
+		return nil, fmt.Errorf("creating a V6 state tree requires a bundle: use NewStateTreeV6")
 	default:
 		return nil, fmt.Errorf("unsupported state tree version: %d", ver)
 	}
@@ -222,6 +234,33 @@ func NewState(cst cbor.IpldStore, ver StateTreeVersion) (*State, error) {
 	return s, nil
 }
 
+// NewStateTreeV6 creates an empty actors tree bound to the supplied bundle.
+func NewStateTreeV6(ctx context.Context, cst cbor.IpldStore, actorTypes builtintypes.ActorTypes) (*State, error) {
+	codes, err := manifest.LoadForStateTreeV6(ctx, cst, actorTypes.Manifest)
+	if err != nil {
+		return nil, err
+	}
+	tree, err := builtintypes.NewTree(adt.WrapStore(ctx, cst))
+	if err != nil {
+		return nil, err
+	}
+	info, err := cst.Put(ctx, &actorTypes)
+	if err != nil {
+		return nil, err
+	}
+	s := &State{
+		root:       tree.Map,
+		info:       info,
+		version:    StateTreeVersion6,
+		actorTypes: actorTypes,
+		actorCodes: codes,
+		Store:      cst,
+		snaps:      newStateSnaps(),
+	}
+	s.lookupIDFun = s.lookupIDinternal
+	return s, nil
+}
+
 func LoadState(ctx context.Context, cst cbor.IpldStore, c cid.Cid) (*State, error) {
 	var root StateRoot
 	// Try loading as a new-style state-tree (version/actors tuple).
@@ -268,7 +307,7 @@ func LoadState(ctx context.Context, cst cbor.IpldStore, c cid.Cid) (*State, erro
 		if tree != nil {
 			hamt = tree.Map
 		}
-	case StateTreeVersion5:
+	case StateTreeVersion5, StateTreeVersion6:
 		var tree *builtintypes.ActorTree
 		tree, err = builtintypes.LoadTree(store, root.Actors)
 		if tree != nil {
@@ -282,15 +321,36 @@ func LoadState(ctx context.Context, cst cbor.IpldStore, c cid.Cid) (*State, erro
 	}
 
 	s := &State{
-		root:    hamt,
-		info:    root.Info,
-		version: root.Version,
-		Store:   cst,
-		snaps:   newStateSnaps(),
+		root:       hamt,
+		actorsRoot: root.Actors,
+		info:       root.Info,
+		version:    root.Version,
+		Store:      cst,
+		snaps:      newStateSnaps(),
 	}
 	s.lookupIDFun = s.lookupIDinternal
 
+	if root.Version == StateTreeVersion6 {
+		if err := store.Get(store.Context(), root.Info, &s.actorTypes); err != nil {
+			return nil, fmt.Errorf("loading ActorTypes %s: %v", root.Info, err)
+		}
+		s.actorCodes, err = manifest.LoadForStateTreeV6(store.Context(), cst, s.actorTypes.Manifest)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	return s, nil
+}
+
+// ActorTypes returns the bundle recorded in a V6 state root. Older roots have no such block.
+func (st *State) ActorTypes() (builtintypes.ActorTypes, bool) {
+	return st.actorTypes, st.version == StateTreeVersion6
+}
+
+// ActorCodeIndex returns this V6 tree's immutable bundle index, or nil for older trees.
+func (st *State) ActorCodeIndex() *manifest.Index {
+	return st.actorCodes
 }
 
 func (st *State) SetActor(ctx context.Context, addr ActorKey, act *types.Actor) error {
@@ -301,6 +361,13 @@ func (st *State) SetActor(ctx context.Context, addr ActorKey, act *types.Actor) 
 	}
 	addr = iaddr
 
+	if st.version == StateTreeVersion6 {
+		name, ok := st.actorCodes.ByCode[act.Code]
+		if !ok {
+			return fmt.Errorf("actor code %s absent from manifest %s", act.Code, st.actorTypes.Manifest)
+		}
+		act.Type = name
+	}
 	st.snaps.setActor(addr, act)
 	return nil
 }
@@ -311,7 +378,7 @@ func (st *State) lookupIDinternal(addr address.Address) (address.Address, error)
 		return address.Undef, fmt.Errorf("getting init actor: %v", err)
 	}
 
-	ias, err := init_.Load(&AdtStore{st.Store}, act)
+	ias, err := st.loadInitState(act)
 	if err != nil {
 		return address.Undef, fmt.Errorf("loading init actor state: %v", err)
 	}
@@ -324,6 +391,17 @@ func (st *State) lookupIDinternal(addr address.Address) (address.Address, error)
 		return address.Undef, fmt.Errorf("resolve address %s: %w", addr, err) // ends with %w implements an Unwrap method
 	}
 	return a, err
+}
+
+func (st *State) loadInitState(act *types.Actor) (init_.State, error) {
+	store := &AdtStore{st.Store}
+	if st.version < StateTreeVersion6 {
+		return init_.Load(store, act)
+	}
+	if act.Code != st.actorCodes.ByName[manifest.InitKey] {
+		return nil, fmt.Errorf("actor at %s does not have type %q in manifest %s", init_.Address, manifest.InitKey, st.actorTypes.Manifest)
+	}
+	return init_.LoadByVersion(store, actorstypes.Version(st.actorTypes.ActorsVersion), act.Head)
 }
 
 // LookupID gets the ID address of this actor's `addr` stored in the `InitActor`.
@@ -369,17 +447,8 @@ func (st *State) GetActor(ctx context.Context, addr ActorKey) (*types.Actor, boo
 		return snapAct, true, nil
 	}
 
-	var act types.Actor
-	var found bool
-	if st.version <= StateTreeVersion4 {
-		var act4 types.ActorV4
-		found, err = st.root.Get(abi.AddrKey(addr), &act4)
-		if found {
-			act = *types.AsActorV5(&act4)
-		}
-	} else {
-		found, err = st.root.Get(abi.AddrKey(addr), &act)
-	}
+	reader := actorReader{tree: st}
+	found, err := st.root.Get(abi.AddrKey(addr), &reader)
 	if err != nil {
 		return nil, false, fmt.Errorf("hamt find failed: %v", err)
 	}
@@ -387,9 +456,54 @@ func (st *State) GetActor(ctx context.Context, addr ActorKey) (*types.Actor, boo
 		return nil, false, nil
 	}
 
+	act := reader.actor
 	st.snaps.setActor(addr, &act)
 
 	return &act, true, nil
+}
+
+// actorReader decodes each HAMT value using the version and manifest of its own tree.
+type actorReader struct {
+	tree  *State
+	actor types.Actor
+}
+
+func (r *actorReader) UnmarshalCBOR(in io.Reader) error {
+	switch {
+	case r.tree.version <= StateTreeVersion4:
+		var act types.ActorV4
+		if err := act.UnmarshalCBOR(in); err != nil {
+			return err
+		}
+		v5 := types.AsActorV5(&act)
+		r.actor = *types.AsActorFromV5(v5, "")
+	case r.tree.version == StateTreeVersion5:
+		var act types.ActorV5
+		if err := act.UnmarshalCBOR(in); err != nil {
+			return err
+		}
+		r.actor = *types.AsActorFromV5(&act, "")
+	case r.tree.version == StateTreeVersion6:
+		var act types.ActorV6
+		if err := act.UnmarshalCBOR(in); err != nil {
+			return err
+		}
+		code, ok := r.tree.actorCodes.ByName[act.Type]
+		if !ok {
+			return fmt.Errorf("actor type %q absent from manifest %s", act.Type, r.tree.actorTypes.Manifest)
+		}
+		r.actor = *types.AsActorFromV6(&act, code)
+	default:
+		return fmt.Errorf("unsupported state tree version: %d", r.tree.version)
+	}
+	if r.tree.version <= StateTreeVersion5 {
+		if name, _, ok := actors.GetActorMetaByCode(r.actor.Code); ok {
+			r.actor.Type = name
+		} else if name := builtin.ActorNameByCode(r.actor.Code); name != "<unknown>" {
+			r.actor.Type = actors.CanonicalName(name)
+		}
+	}
+	return nil
 }
 
 func (st *State) DeleteActor(ctx context.Context, addr ActorKey) error {
@@ -428,22 +542,31 @@ func (st *State) Flush(ctx context.Context) (cid.Cid, error) {
 		return cid.Undef, fmt.Errorf("tried to flush state tree with snapshots on the stack")
 	}
 
+	// A failed flush can leave the in-memory HAMT partially updated.
+	st.actorsRoot = cid.Undef
 	for addr, sto := range st.snaps.layers[0].actors {
 		if sto.Delete {
 			if err := st.root.Delete(abi.AddrKey(addr)); err != nil {
 				return cid.Undef, err
 			}
-		} else {
-			if st.version <= StateTreeVersion4 {
-				act4 := types.AsActorV4(&sto.Act)
-				if err := st.root.Put(abi.AddrKey(addr), act4); err != nil {
-					return cid.Undef, err
-				}
-			} else {
-				if err := st.root.Put(abi.AddrKey(addr), &sto.Act); err != nil {
-					return cid.Undef, err
-				}
+			continue
+		}
+		key := abi.AddrKey(addr)
+		var err error
+		switch {
+		case st.version <= StateTreeVersion4:
+			err = st.root.Put(key, sto.Act.Tov4())
+		case st.version == StateTreeVersion5:
+			err = st.root.Put(key, sto.Act.Tov5())
+		case st.version == StateTreeVersion6:
+			name, ok := st.actorCodes.ByCode[sto.Act.Code]
+			if !ok {
+				return cid.Undef, fmt.Errorf("actor code %s absent from manifest %s", sto.Act.Code, st.actorTypes.Manifest)
 			}
+			err = st.root.Put(key, sto.Act.Tov6(name))
+		}
+		if err != nil {
+			return cid.Undef, err
 		}
 	}
 
@@ -451,6 +574,7 @@ func (st *State) Flush(ctx context.Context) (cid.Cid, error) {
 	if err != nil {
 		return cid.Undef, fmt.Errorf("failed to flush state-tree hamt: %v", err)
 	}
+	st.actorsRoot = root
 	// If we're version 0, return a raw tree.
 	if st.version == StateTreeVersion0 {
 		return root, nil
@@ -475,7 +599,7 @@ func (st *State) ClearSnapshot() {
 func (st *State) RegisterNewAddress(addr ActorKey) (address.Address, error) {
 	var out address.Address
 	err := st.MutateActor(init_.Address, func(initact *types.Actor) error {
-		ias, err := init_.Load(&AdtStore{st.Store}, initact)
+		ias, err := st.loadInitState(initact)
 		if err != nil {
 			return err
 		}
@@ -549,28 +673,8 @@ func (st *State) ForEach(f func(ActorKey, *types.Actor) error) error {
 	}
 
 	// Now walk through the saved actors.
-	if st.version <= StateTreeVersion4 {
-		var act types.ActorV4
-		return st.root.ForEach(&act, func(k string) error {
-			act := act // copy
-			addr, err := address.NewFromBytes([]byte(k))
-			if err != nil {
-				return fmt.Errorf("invalid address (%x) found in state tree key: %w", []byte(k), err)
-			}
-
-			// no need to record anything here, there are no duplicates in the actors HAMT
-			// itself.
-			if _, ok := seen[addr]; ok {
-				return nil
-			}
-
-			return f(addr, types.AsActorV5(&act))
-		})
-	}
-
-	var act types.Actor
-	return st.root.ForEach(&act, func(k string) error {
-		act := act // copy
+	reader := actorReader{tree: st}
+	return st.root.ForEach(&reader, func(k string) error {
 		addr, err := address.NewFromBytes([]byte(k))
 		if err != nil {
 			return fmt.Errorf("invalid address (%x) found in state tree key: %w", []byte(k), err)
@@ -582,6 +686,7 @@ func (st *State) ForEach(f func(ActorKey, *types.Actor) error) error {
 			return nil
 		}
 
+		act := reader.actor
 		return f(addr, &act)
 	})
 }
@@ -607,10 +712,15 @@ func (st *State) At(root Root) error {
 
 func Diff(oldTree, newTree *State) (map[string]types.Actor, error) {
 	out := map[string]types.Actor{}
+	if oldTree.version == StateTreeVersion6 && newTree.version == StateTreeVersion6 &&
+		oldTree.actorsRoot.Defined() && oldTree.actorsRoot == newTree.actorsRoot {
+		return out, nil
+	}
 
 	var (
 		ncval, ocval cbg.Deferred
 		buf          = bytes.NewReader(nil)
+		reader       = actorReader{tree: newTree}
 	)
 	if err := newTree.root.ForEach(&ncval, func(k string) error {
 		addr, err := address.NewFromBytes([]byte(k))
@@ -626,32 +736,12 @@ func Diff(oldTree, newTree *State) (map[string]types.Actor, error) {
 		if found && bytes.Equal(ocval.Raw, ncval.Raw) {
 			return nil // not changed
 		}
-		if newTree.version <= StateTreeVersion4 {
-			var act types.ActorV4
 
-			buf.Reset(ncval.Raw)
-			err = act.UnmarshalCBOR(buf)
-			buf.Reset(nil)
-
-			if err != nil {
-				return err
-			}
-
-			out[addr.String()] = *types.AsActorV5(&act)
-		} else {
-			var act types.Actor
-
-			buf.Reset(ncval.Raw)
-			err = act.UnmarshalCBOR(buf)
-			buf.Reset(nil)
-
-			if err != nil {
-				return err
-			}
-
-			out[addr.String()] = act
+		buf.Reset(ncval.Raw)
+		if err := reader.UnmarshalCBOR(buf); err != nil {
+			return err
 		}
-
+		out[addr.String()] = reader.actor
 		return nil
 	}); err != nil {
 		return nil, err

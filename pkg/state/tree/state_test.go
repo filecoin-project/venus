@@ -255,7 +255,7 @@ func TestVersionForNetwork(t *testing.T) {
 		network.Version27: StateTreeVersion5,
 		network.Version28: StateTreeVersion5,
 		network.Version29: StateTreeVersion5,
-		network.Version30: StateTreeVersion5,
+		network.Version30: StateTreeVersion6,
 	}
 	for nv, want := range cases {
 		got, err := VersionForNetwork(nv)

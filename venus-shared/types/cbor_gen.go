@@ -1865,7 +1865,7 @@ func (t *ActorTrace) MarshalCBOR(w io.Writer) error {
 		return err
 	}
 
-	// t.State (types.ActorV5) (struct)
+	// t.State (types.Actor) (struct)
 	if err := t.State.MarshalCBOR(cw); err != nil {
 		return err
 	}
@@ -1909,7 +1909,7 @@ func (t *ActorTrace) UnmarshalCBOR(r io.Reader) (err error) {
 		t.Id = abi.ActorID(extra)
 
 	}
-	// t.State (types.ActorV5) (struct)
+	// t.State (types.Actor) (struct)
 
 	{
 
