@@ -12,9 +12,14 @@ var (
 type (
 	Actor   = types.Actor
 	ActorV4 = types.ActorV4
+	ActorV5 = types.ActorV5
+	ActorV6 = types.ActorV6
 )
 
 var (
-	AsActorV4 = types.AsActorV4
-	AsActorV5 = types.AsActorV5
+	AsActorFromV5     = types.AsActorFromV5
+	AsActorFromV6     = types.AsActorFromV6
+	AsActorV4         = types.AsActorV4
+	AsActorV5         = types.AsActorV5
+	DecodeActorRecord = types.DecodeActorRecord
 )
