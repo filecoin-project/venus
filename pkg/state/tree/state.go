@@ -32,7 +32,7 @@ import (
 	"github.com/filecoin-project/venus/venus-shared/types"
 )
 
-type StateTreeVersion uint64 //nolint
+type StateTreeVersion = types.StateTreeVersion
 
 type ActorKey = address.Address
 

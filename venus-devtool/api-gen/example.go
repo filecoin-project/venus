@@ -110,6 +110,7 @@ func init() {
 	addExample(abi.RegisteredSealProof_StackedDrg32GiBV1_1)
 	addExample(abi.RegisteredPoStProof_StackedDrgWindow32GiBV1)
 	addExample(abi.ChainEpoch(10101))
+	addExample(types.StateTreeVersion(6))
 	addExample(crypto.SigTypeBLS)
 	addExample(types.KTBLS)
 	addExample(types.MTChainMsg)

@@ -2529,6 +2529,21 @@ func (mr *MockFullNodeMockRecorder) StateActorManifestCID(arg0, arg1 interface{}
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StateActorManifestCID", reflect.TypeOf((*MockFullNode)(nil).StateActorManifestCID), arg0, arg1)
 }
 
+// StateActorTypes mocks base method.
+func (m *MockFullNode) StateActorTypes(arg0 context.Context, arg1 types0.StateActorTypesOptions, arg2 types0.TipSetKey) (*types0.ActorTypes, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "StateActorTypes", arg0, arg1, arg2)
+	ret0, _ := ret[0].(*types0.ActorTypes)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// StateActorTypes indicates an expected call of StateActorTypes.
+func (mr *MockFullNodeMockRecorder) StateActorTypes(arg0, arg1, arg2 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StateActorTypes", reflect.TypeOf((*MockFullNode)(nil).StateActorTypes), arg0, arg1, arg2)
+}
+
 // StateAllMinerFaults mocks base method.
 func (m *MockFullNode) StateAllMinerFaults(arg0 context.Context, arg1 abi.ChainEpoch, arg2 types0.TipSetKey) ([]*types0.Fault, error) {
 	m.ctrl.T.Helper()

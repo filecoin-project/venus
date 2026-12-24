@@ -8,6 +8,7 @@ import (
 	"math"
 	"sort"
 
+	types1 "github.com/filecoin-project/venus/venus-shared/types"
 	cid "github.com/ipfs/go-cid"
 	cbg "github.com/whyrusleeping/cbor-gen"
 	xerrors "golang.org/x/xerrors"
@@ -32,7 +33,7 @@ func (t *StateRoot) MarshalCBOR(w io.Writer) error {
 		return err
 	}
 
-	// t.Version (tree.StateTreeVersion) (uint64)
+	// t.Version (types.StateTreeVersion) (uint64)
 
 	if err := cw.WriteMajorTypeHeader(cbg.MajUnsignedInt, uint64(t.Version)); err != nil {
 		return err
@@ -76,7 +77,7 @@ func (t *StateRoot) UnmarshalCBOR(r io.Reader) (err error) {
 		return fmt.Errorf("cbor input had wrong number of fields")
 	}
 
-	// t.Version (tree.StateTreeVersion) (uint64)
+	// t.Version (types.StateTreeVersion) (uint64)
 
 	{
 
@@ -87,7 +88,7 @@ func (t *StateRoot) UnmarshalCBOR(r io.Reader) (err error) {
 		if maj != cbg.MajUnsignedInt {
 			return fmt.Errorf("wrong type for uint64 field")
 		}
-		t.Version = StateTreeVersion(extra)
+		t.Version = types1.StateTreeVersion(extra)
 
 	}
 	// t.Actors (cid.Cid) (struct)

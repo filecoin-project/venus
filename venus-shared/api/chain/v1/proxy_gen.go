@@ -81,6 +81,7 @@ func (s *IActorStruct) StateGetActor(p0 context.Context, p1 address.Address, p2 
 
 type IMinerStateStruct struct {
 	Internal struct {
+		StateActorTypes                    func(ctx context.Context, opts types.StateActorTypesOptions, tsk types.TipSetKey) (*types.ActorTypes, error)                                        `perm:"read"`
 		StateAllMinerFaults                func(ctx context.Context, lookback abi.ChainEpoch, ts types.TipSetKey) ([]*types.Fault, error)                                                      `perm:"read"`
 		StateChangedActors                 func(context.Context, cid.Cid, cid.Cid) (map[string]types.Actor, error)                                                                             `perm:"read"`
 		StateCirculatingSupply             func(ctx context.Context, tsk types.TipSetKey) (abi.TokenAmount, error)                                                                             `perm:"read"`
@@ -133,6 +134,9 @@ type IMinerStateStruct struct {
 	}
 }
 
+func (s *IMinerStateStruct) StateActorTypes(p0 context.Context, p1 types.StateActorTypesOptions, p2 types.TipSetKey) (*types.ActorTypes, error) {
+	return s.Internal.StateActorTypes(p0, p1, p2)
+}
 func (s *IMinerStateStruct) StateAllMinerFaults(p0 context.Context, p1 abi.ChainEpoch, p2 types.TipSetKey) ([]*types.Fault, error) {
 	return s.Internal.StateAllMinerFaults(p0, p1, p2)
 }

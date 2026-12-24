@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"reflect"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/filecoin-project/go-state-types/big"
 	"github.com/filecoin-project/go-state-types/cbor"
 	"github.com/filecoin-project/go-state-types/dline"
+	"github.com/filecoin-project/go-state-types/manifest"
 	"github.com/filecoin-project/go-state-types/network"
 	"github.com/ipfs/go-cid"
 	cbornode "github.com/ipfs/go-ipld-cbor"
@@ -35,6 +37,7 @@ import (
 	"github.com/filecoin-project/venus/venus-shared/actors/builtin/miner"
 	"github.com/filecoin-project/venus/venus-shared/actors/builtin/power"
 	"github.com/filecoin-project/venus/venus-shared/actors/builtin/reward"
+	"github.com/filecoin-project/venus/venus-shared/actors/builtin/system"
 	"github.com/filecoin-project/venus/venus-shared/actors/builtin/verifreg"
 	"github.com/filecoin-project/venus/venus-shared/actors/policy"
 	v1api "github.com/filecoin-project/venus/venus-shared/api/chain/v1"
@@ -1186,6 +1189,93 @@ func (msa *minerStateAPI) StateListActors(ctx context.Context, tsk types.TipSetK
 		return nil, err
 	}
 
+	return out, nil
+}
+
+// StateActorTypes returns the builtin actor table for a state. With StateRoot set,
+// tsk must be empty. Otherwise tsk selects its parent state, defaulting to head.
+func (msa *minerStateAPI) StateActorTypes(ctx context.Context, opts types.StateActorTypesOptions, tsk types.TipSetKey) (*types.ActorTypes, error) {
+	if err := opts.Validate(tsk != types.EmptyTSK); err != nil {
+		return nil, err
+	}
+	var root cid.Cid
+	if opts.StateRoot != nil {
+		root = *opts.StateRoot
+	} else {
+		ts, err := msa.ChainReader.GetTipSet(ctx, tsk)
+		if err != nil {
+			return nil, fmt.Errorf("loading tipset %s: %w", tsk, err)
+		}
+		root = ts.ParentState()
+	}
+	st, err := tree.LoadState(ctx, msa.ChainReader.StateStore(), root)
+	if err != nil {
+		return nil, fmt.Errorf("loading state tree %s: %w", root, err)
+	}
+	return getActorTypes(ctx, st)
+}
+
+// getActorTypes reads the builtin actor table recorded in the given state tree.
+func getActorTypes(ctx context.Context, st *tree.State) (*types.ActorTypes, error) {
+	out := &types.ActorTypes{StateVersion: st.Version()}
+	if table, ok := st.ActorTypes(); ok {
+		out.ActorsVersion = table.ActorsVersion
+		out.Manifest = &table.Manifest
+		out.Codes = maps.Clone(st.ActorCodeIndex().ByName)
+		var bundle manifest.Manifest
+		if err := st.Store.Get(ctx, table.Manifest, &bundle); err != nil {
+			return nil, fmt.Errorf("loading manifest %s: %w", table.Manifest, err)
+		}
+		out.ManifestData = bundle.Data
+		return out, nil
+	}
+
+	actor, found, err := st.GetActor(ctx, system.Address)
+	if err != nil {
+		return nil, fmt.Errorf("loading system actor: %w", err)
+	}
+	if !found {
+		return nil, fmt.Errorf("loading system actor: not found")
+	}
+	systemState, err := system.Load(adt.WrapStore(ctx, st.Store), actor)
+	if err != nil {
+		return nil, fmt.Errorf("loading system actor state: %w", err)
+	}
+	av := systemState.ActorVersion()
+	out.ActorsVersion = uint64(av)
+	dataCID := systemState.GetBuiltinActors()
+	if !dataCID.Defined() {
+		codes, err := actors.GetActorCodeIDs(av)
+		if err != nil {
+			return nil, err
+		}
+		out.Codes = maps.Clone(codes)
+		return out, nil
+	}
+	out.ManifestData = dataCID
+	var data manifest.ManifestData
+	if err := st.Store.Get(ctx, dataCID, &data); err != nil {
+		return nil, fmt.Errorf("loading manifest data %s: %w", dataCID, err)
+	}
+	index, err := data.Index()
+	if err != nil {
+		return nil, err
+	}
+	out.Codes = index.ByName
+	if registered, ok := actors.GetManifest(av); ok {
+		var encoded bytes.Buffer
+		bundle := manifest.Manifest{Version: 1, Data: dataCID}
+		if err := bundle.MarshalCBOR(&encoded); err != nil {
+			return nil, err
+		}
+		root, err := abi.CidBuilder.Sum(encoded.Bytes())
+		if err != nil {
+			return nil, err
+		}
+		if registered == root {
+			out.Manifest = &registered
+		}
+	}
 	return out, nil
 }
 
