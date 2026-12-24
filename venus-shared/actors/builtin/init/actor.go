@@ -118,34 +118,49 @@ func Load(store adt.Store, act *types.Actor) (State, error) {
 	return nil, fmt.Errorf("unknown actor code %s", act.Code)
 }
 
+// LoadByVersion opens init state using the actors version of a Wasm bundle.
 func LoadByVersion(store adt.Store, av actorstypes.Version, head cid.Cid) (State, error) {
 	switch av {
+
 	case actorstypes.Version8:
 		return load8(store, head)
+
 	case actorstypes.Version9:
 		return load9(store, head)
+
 	case actorstypes.Version10:
 		return load10(store, head)
+
 	case actorstypes.Version11:
 		return load11(store, head)
+
 	case actorstypes.Version12:
 		return load12(store, head)
+
 	case actorstypes.Version13:
 		return load13(store, head)
+
 	case actorstypes.Version14:
 		return load14(store, head)
+
 	case actorstypes.Version15:
 		return load15(store, head)
+
 	case actorstypes.Version16:
 		return load16(store, head)
+
 	case actorstypes.Version17:
 		return load17(store, head)
+
 	case actorstypes.Version18:
 		return load18(store, head)
+
 	case actorstypes.Version19:
 		return load19(store, head)
+
 	case actorstypes.Version20:
 		return load20(store, head)
+
 	}
 	return nil, fmt.Errorf("unknown init actor version %d", av)
 }

@@ -136,6 +136,25 @@ var replacers = [][2]string{
 		"func GetSectorMaxLifetime(proof abi.RegisteredSealProof, nwVer network.Version) abi.ChainEpoch {\n\tif nwVer <= network.Version10 {\n\t\treturn builtin4.SealProofPoliciesV0[proof].SectorMaxLifetime\n\t}\n\n\treturn builtin.SealProofPoliciesV11[proof].SectorMaxLifetime\n}",
 		"func GetSectorMaxLifetime(proof abi.RegisteredSealProof, nwVer network.Version) abi.ChainEpoch {\n\tswitch {\n\tcase nwVer <= network.Version10:\n\t\treturn builtin4.SealProofPoliciesV0[proof].SectorMaxLifetime\n\tcase nwVer < network.Version30:\n\t\treturn builtin.SealProofPoliciesV11[proof].SectorMaxLifetime\n\tdefault:\n\t\treturn builtin.SealProofPoliciesV30[proof].SectorMaxLifetime\n\t}\n}",
 	},
+	// The nv30 state tree decodes actor state by actors version rather than by
+	// code CID, so the init actor needs a version-keyed loader in addition to Load.
+	{
+		"func MakeState(store adt.Store, av actorstypes.Version, networkName string) (State, error) {",
+		`// LoadByVersion opens init state using the actors version of a Wasm bundle.
+func LoadByVersion(store adt.Store, av actorstypes.Version, head cid.Cid) (State, error) {
+	switch av {
+{{range .versions}}
+    {{if (ge . 8)}}
+	case actorstypes.Version{{.}}:
+		return load{{.}}(store, head)
+    {{end}}
+{{end}}
+	}
+	return nil, fmt.Errorf("unknown init actor version %d", av)
+}
+
+func MakeState(store adt.Store, av actorstypes.Version, networkName string) (State, error) {`,
+	},
 }
 
 func findActorsPkgDir() (string, error) {
