@@ -30,6 +30,7 @@ import (
 	"github.com/filecoin-project/venus/venus-shared/actors"
 	"github.com/filecoin-project/venus/venus-shared/actors/adt"
 	"github.com/filecoin-project/venus/venus-shared/actors/aerrors"
+	"github.com/filecoin-project/venus/venus-shared/actors/builtin"
 	"github.com/filecoin-project/venus/venus-shared/actors/builtin/miner"
 	"github.com/filecoin-project/venus/venus-shared/actors/policy"
 	types2 "github.com/filecoin-project/venus/venus-shared/actors/types"
@@ -264,6 +265,9 @@ type FVM struct {
 	fvm *ffi.FVM
 	nv  network.Version
 
+	// manifest resolves trace actor codes using the execution state root's bundle.
+	manifest *manifest.Index
+
 	// returnEvents specifies whether to parse and return events when applying messages.
 	returnEvents bool
 }
@@ -273,6 +277,7 @@ func defaultFVMOpts(ctx context.Context, opts *vm.VmOption) (*ffi.FVMOpts, error
 	if err != nil {
 		return nil, fmt.Errorf("loading state tree: %w", err)
 	}
+	opts.Manifest = state.ActorCodeIndex()
 
 	circToReport, err := opts.CircSupplyCalculator(ctx, opts.Epoch, state)
 	if err != nil {
@@ -320,6 +325,7 @@ func NewFVM(ctx context.Context, opts *vm.VmOption) (*FVM, error) {
 		fvm:          fvm,
 		nv:           opts.NetworkVersion,
 		returnEvents: opts.ReturnEvents,
+		manifest:     opts.Manifest,
 	}, nil
 }
 
@@ -423,7 +429,21 @@ func NewDebugFVM(ctx context.Context, opts *vm.VmOption) (*FVM, error) {
 		fvm:          fvm,
 		nv:           opts.NetworkVersion,
 		returnEvents: opts.ReturnEvents,
+		manifest:     opts.Manifest,
 	}, nil
+}
+
+func addActorNameToTrace(index *manifest.Index, et types.ExecutionTrace) {
+	if actor := et.InvokedActor; actor != nil {
+		if index != nil {
+			actor.State.Type = index.ByCode[actor.State.Code]
+		} else if name := builtin.ActorNameByCode(actor.State.Code); name != "<unknown>" {
+			actor.State.Type = actors.CanonicalName(name)
+		}
+	}
+	for _, sb := range et.Subcalls {
+		addActorNameToTrace(index, sb)
+	}
 }
 
 func (fvm *FVM) ApplyMessage(ctx context.Context, cmsg types.ChainMsg) (*vm.Ret, error) {
@@ -464,6 +484,8 @@ func (fvm *FVM) ApplyMessage(ctx context.Context, cmsg types.ChainMsg) (*vm.Ret,
 			return nil, fmt.Errorf("failed to unmarshal exectrace: %w", err)
 		}
 	}
+
+	addActorNameToTrace(fvm.manifest, et)
 
 	applyRet := &vm.Ret{
 		Receipt: receipt,
@@ -532,6 +554,8 @@ func (fvm *FVM) ApplyImplicitMessage(ctx context.Context, cmsg types.ChainMsg) (
 			return nil, fmt.Errorf("failed to unmarshal exectrace: %w", err)
 		}
 	}
+
+	addActorNameToTrace(fvm.manifest, et)
 
 	applyRet := &vm.Ret{
 		Receipt:  receipt,

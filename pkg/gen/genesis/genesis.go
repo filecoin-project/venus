@@ -48,6 +48,7 @@ import (
 
 	"github.com/filecoin-project/venus/venus-shared/actors/builtin/system"
 
+	builtintypes "github.com/filecoin-project/go-state-types/builtin"
 	"github.com/filecoin-project/go-state-types/manifest"
 	"github.com/filecoin-project/venus/venus-shared/actors/builtin"
 
@@ -142,6 +143,17 @@ Genesis: {
 
 */
 
+func newGenesisStateTree(ctx context.Context, cst cbor.IpldStore, sv tree.StateTreeVersion, av actorstypes.Version) (*tree.State, error) {
+	if sv != tree.StateTreeVersion6 {
+		return tree.NewState(cst, sv)
+	}
+	manifestCID, ok := actors.GetManifest(av)
+	if !ok {
+		return nil, fmt.Errorf("missing manifest for genesis actors v%d", av)
+	}
+	return tree.NewStateTreeV6(ctx, cst, builtintypes.ActorTypes{ActorsVersion: uint64(av), Manifest: manifestCID})
+}
+
 func MakeInitialStateTree(ctx context.Context, bs bstore.Blockstore, template Template) (*tree.State, map[address.Address]address.Address, error) {
 	// Create empty state tree
 	cst := cbor.NewCborStore(bs)
@@ -151,11 +163,6 @@ func MakeInitialStateTree(ctx context.Context, bs bstore.Blockstore, template Te
 		return nil, nil, fmt.Errorf("getting state tree version: %w", err)
 	}
 
-	state, err := tree.NewState(cst, sv)
-	if err != nil {
-		return nil, nil, fmt.Errorf("making new state tree: %w", err)
-	}
-
 	av, err := actorstypes.VersionForNetwork(template.NetworkVersion)
 	if err != nil {
 		return nil, nil, fmt.Errorf("get actor version: %w", err)
@@ -163,6 +170,11 @@ func MakeInitialStateTree(ctx context.Context, bs bstore.Blockstore, template Te
 
 	if err := actors.LoadBundles(ctx, bs, av); err != nil {
 		return nil, nil, fmt.Errorf("loading actors for genesis block: %w", err)
+	}
+
+	state, err := newGenesisStateTree(ctx, cst, sv, av)
+	if err != nil {
+		return nil, nil, fmt.Errorf("making new state tree: %w", err)
 	}
 	// Create system actor
 
@@ -223,17 +235,19 @@ func MakeInitialStateTree(ctx context.Context, bs bstore.Blockstore, template Te
 		return nil, nil, fmt.Errorf("set storage market actor: %w", err)
 	}
 
-	// Create verified registry
-	verifact, err := SetupVerifiedRegistryActor(ctx, bs, av)
-	if err != nil {
-		return nil, nil, fmt.Errorf("setup verified registry market actor: %w", err)
-	}
-	if err := state.SetActor(ctx, verifreg.Address, verifact); err != nil {
-		return nil, nil, fmt.Errorf("set verified registry actor: %w", err)
+	if av < actorstypes.Version20 {
+		// Create verified registry
+		verifact, err := SetupVerifiedRegistryActor(ctx, bs, av)
+		if err != nil {
+			return nil, nil, fmt.Errorf("setup verified registry market actor: %w", err)
+		}
+		if err := state.SetActor(ctx, verifreg.Address, verifact); err != nil {
+			return nil, nil, fmt.Errorf("set verified registry actor: %w", err)
+		}
 	}
 
 	// Create datacap actor
-	if av >= 9 {
+	if av >= actorstypes.Version9 && av < actorstypes.Version20 {
 		dcapact, err := SetupDatacapActor(ctx, bs, av)
 		if err != nil {
 			return nil, nil, fmt.Errorf("setup datacap actor: %w", err)
@@ -275,62 +289,64 @@ func MakeInitialStateTree(ctx context.Context, bs bstore.Blockstore, template Te
 		}
 	}
 
-	switch template.VerifregRootKey.Type {
-	case TAccount:
-		var ainfo AccountMeta
-		if err := json.Unmarshal(template.VerifregRootKey.Meta, &ainfo); err != nil {
-			return nil, nil, fmt.Errorf("unmarshaling account meta: %w", err)
+	if av < actorstypes.Version20 {
+		switch template.VerifregRootKey.Type {
+		case TAccount:
+			var ainfo AccountMeta
+			if err := json.Unmarshal(template.VerifregRootKey.Meta, &ainfo); err != nil {
+				return nil, nil, fmt.Errorf("unmarshaling account meta: %w", err)
+			}
+
+			_, ok := keyIDs[ainfo.Owner]
+			if ok {
+				return nil, nil, fmt.Errorf("rootkey account has already been declared, cannot be assigned 80: %s", ainfo.Owner)
+			}
+
+			vact, err := makeAccountActor(ctx, cst, av, ainfo.Owner, template.VerifregRootKey.Balance)
+			if err != nil {
+				return nil, nil, fmt.Errorf("setup verifreg rootkey account state: %w", err)
+			}
+			if err = state.SetActor(ctx, builtin.RootVerifierAddress, vact); err != nil {
+				return nil, nil, fmt.Errorf("set verifreg rootkey account actor: %w", err)
+			}
+		case TMultisig:
+			if err = createMultisigAccount(ctx, cst, state, builtin.RootVerifierAddress, template.VerifregRootKey, keyIDs, av); err != nil {
+				return nil, nil, fmt.Errorf("failed to set up verified registry signer: %w", err)
+			}
+		default:
+			return nil, nil, fmt.Errorf("unknown account type for verifreg rootkey: %w", err)
 		}
 
-		_, ok := keyIDs[ainfo.Owner]
-		if ok {
-			return nil, nil, fmt.Errorf("rootkey account has already been declared, cannot be assigned 80: %s", ainfo.Owner)
-		}
-
-		vact, err := makeAccountActor(ctx, cst, av, ainfo.Owner, template.VerifregRootKey.Balance)
+		// Setup the first verifier as ID-address 81
+		// TODO: remove this
+		skBytes, err := sigs.Generate(crypto.SigTypeBLS)
 		if err != nil {
-			return nil, nil, fmt.Errorf("setup verifreg rootkey account state: %w", err)
+			return nil, nil, fmt.Errorf("creating random verifier secret key: %w", err)
 		}
-		if err = state.SetActor(ctx, builtin.RootVerifierAddress, vact); err != nil {
-			return nil, nil, fmt.Errorf("set verifreg rootkey account actor: %w", err)
+
+		verifierPk, err := sigs.ToPublic(crypto.SigTypeBLS, skBytes)
+		if err != nil {
+			return nil, nil, fmt.Errorf("creating random verifier public key: %w", err)
 		}
-	case TMultisig:
-		if err = createMultisigAccount(ctx, cst, state, builtin.RootVerifierAddress, template.VerifregRootKey, keyIDs, av); err != nil {
-			return nil, nil, fmt.Errorf("failed to set up verified registry signer: %w", err)
+
+		verifierAd, err := address.NewBLSAddress(verifierPk)
+		if err != nil {
+			return nil, nil, fmt.Errorf("creating random verifier address: %w", err)
 		}
-	default:
-		return nil, nil, fmt.Errorf("unknown account type for verifreg rootkey: %w", err)
-	}
 
-	// Setup the first verifier as ID-address 81
-	// TODO: remove this
-	skBytes, err := sigs.Generate(crypto.SigTypeBLS)
-	if err != nil {
-		return nil, nil, fmt.Errorf("creating random verifier secret key: %w", err)
-	}
+		verifierId, err := address.NewIDAddress(81) // nolint
+		if err != nil {
+			return nil, nil, err
+		}
 
-	verifierPk, err := sigs.ToPublic(crypto.SigTypeBLS, skBytes)
-	if err != nil {
-		return nil, nil, fmt.Errorf("creating random verifier public key: %w", err)
-	}
+		verifierAct, err := makeAccountActor(ctx, cst, av, verifierAd, big.Zero())
+		if err != nil {
+			return nil, nil, fmt.Errorf("setup first verifier state: %w", err)
+		}
 
-	verifierAd, err := address.NewBLSAddress(verifierPk)
-	if err != nil {
-		return nil, nil, fmt.Errorf("creating random verifier address: %w", err)
-	}
-
-	verifierId, err := address.NewIDAddress(81) // nolint
-	if err != nil {
-		return nil, nil, err
-	}
-
-	verifierAct, err := makeAccountActor(ctx, cst, av, verifierAd, big.Zero())
-	if err != nil {
-		return nil, nil, fmt.Errorf("setup first verifier state: %w", err)
-	}
-
-	if err = state.SetActor(ctx, verifierId, verifierAct); err != nil {
-		return nil, nil, fmt.Errorf("set first verifier actor: %w", err)
+		if err = state.SetActor(ctx, verifierId, verifierAct); err != nil {
+			return nil, nil, fmt.Errorf("set first verifier actor: %w", err)
+		}
 	}
 
 	totalFilAllocated := big.Zero()
@@ -594,10 +610,13 @@ func MakeGenesisBlock(ctx context.Context, rep repo.Repo, bs bstore.Blockstore, 
 	// temp chainstore
 	cs := chain.NewStore(rep.ChainDatastore(), bs, cid.Undef, chainselector.Weight)
 
-	// Verify PreSealed Data
-	stateroot, err = VerifyPreSealedData(ctx, cs, stateroot, template, keyIDs, template.NetworkVersion, para)
-	if err != nil {
-		return nil, fmt.Errorf("failed to verify presealed data: %w", err)
+	// Verify PreSealed Data. FIP-0118 removed verified deals, so from nv29 preseal sectors carry
+	// no deals and there is no verifier or client datacap to register.
+	if template.NetworkVersion < network.Version29 {
+		stateroot, err = VerifyPreSealedData(ctx, cs, stateroot, template, keyIDs, template.NetworkVersion, para)
+		if err != nil {
+			return nil, fmt.Errorf("failed to verify presealed data: %w", err)
+		}
 	}
 
 	// setup Storage Miners
