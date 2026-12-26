@@ -10,8 +10,8 @@ import (
 	"github.com/filecoin-project/go-address"
 	"github.com/filecoin-project/go-state-types/abi"
 	"github.com/filecoin-project/go-state-types/big"
+	"github.com/filecoin-project/go-state-types/builtin"
 
-	"github.com/filecoin-project/venus/fixtures/networks"
 	"github.com/filecoin-project/venus/pkg/constants"
 	"github.com/filecoin-project/venus/pkg/state/tree"
 	"github.com/filecoin-project/venus/pkg/vm"
@@ -53,7 +53,7 @@ func doExecValue(ctx context.Context, vmi vm.Interface, to, from address.Address
 
 // CalculateMinerCreationDepositForGenesis calculates the deposit required for creating a new miner
 // during genesis block creation. This is used when API is not available yet.
-func CalculateMinerCreationDepositForGenesis(ctx context.Context, vm vm.Interface, store adt.Store) (abi.TokenAmount, error) {
+func CalculateMinerCreationDepositForGenesis(ctx context.Context, vm vm.Interface, store adt.Store, windowPoStProof abi.RegisteredPoStProof) (abi.TokenAmount, error) {
 	nh, err := vm.Flush(ctx)
 	if err != nil {
 		return big.Zero(), fmt.Errorf("flushing vm: %w", err)
@@ -105,7 +105,11 @@ func CalculateMinerCreationDepositForGenesis(ctx context.Context, vm vm.Interfac
 	circSupply := types.BigInt{Int: constants.InitialFilReserved}
 
 	// Calculate the deposit power as 1/10 of consensus miner minimum power
-	createMinerDepositPower := big.Div(big.NewInt(int64(networks.Net2k().Network.ConsensusMinerMinPower)), big.NewInt(10))
+	consensusMinPower, err := builtin.ConsensusMinerMinPower(windowPoStProof)
+	if err != nil {
+		return big.Zero(), fmt.Errorf("getting consensus miner min power: %w", err)
+	}
+	createMinerDepositPower := big.Div(consensusMinPower, big.NewInt(10))
 
 	// For genesis, assume we're at the start of the ramp
 	rampDurationEpochs := powerState.RampDurationEpochs()

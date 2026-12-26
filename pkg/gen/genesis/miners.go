@@ -18,6 +18,11 @@ import (
 
 	smoothing9 "github.com/filecoin-project/go-state-types/builtin/v9/util/smoothing"
 
+	power15 "github.com/filecoin-project/go-state-types/builtin/v15/power"
+	smoothing15 "github.com/filecoin-project/go-state-types/builtin/v15/util/smoothing"
+	power20 "github.com/filecoin-project/go-state-types/builtin/v20/power"
+	reward20 "github.com/filecoin-project/go-state-types/builtin/v20/reward"
+
 	"github.com/filecoin-project/venus/venus-shared/actors/builtin"
 
 	"github.com/filecoin-project/venus/venus-shared/actors/policy"
@@ -127,6 +132,7 @@ func SetupStorageMiners(ctx context.Context,
 			Bsstore:              cs.Blockstore(),
 			SysCallsImpl:         mkFakedSigSyscalls(syscalls),
 			GasPriceSchedule:     gasPirceSchedule,
+			Fork:                 fork.NewMockFork(),
 		}
 
 		return fvm.NewVM(ctx, vmopt)
@@ -154,6 +160,12 @@ func SetupStorageMiners(ctx context.Context,
 	if err != nil {
 		return cid.Undef, fmt.Errorf("failed to get max extension: %w", err)
 	}
+
+	// FIP-0118 removed deals: from nv29 the miner actor rejects deal-bearing pre-commits and
+	// InternalSectorSetupForPreseal activates preseal sectors with maximum QA power instead of
+	// deriving it from deal weight.
+	presealDeals := nv < network.Version29
+
 	maxPeriods := maxLifetime / minertypes.WPoStProvingPeriod
 	rawPow, qaPow := big.NewInt(0), big.NewInt(0)
 	for i, m := range miners {
@@ -170,6 +182,11 @@ func SetupStorageMiners(ctx context.Context,
 			return cid.Undef, err
 		}
 
+		ppt, err := spt.RegisteredWindowPoStProofByNetworkVersion(nv)
+		if err != nil {
+			return cid.Undef, fmt.Errorf("failed to convert spt to wpt: %w", err)
+		}
+
 		{
 			var params []byte
 			if nv <= network.Version10 {
@@ -182,11 +199,6 @@ func SetupStorageMiners(ctx context.Context,
 
 				params = mustEnc(constructorParams)
 			} else {
-				ppt, err := spt.RegisteredWindowPoStProofByNetworkVersion(nv)
-				if err != nil {
-					return cid.Undef, fmt.Errorf("failed to convert spt to wpt: %w", err)
-				}
-
 				constructorParams := &power11.CreateMinerParams{
 					Owner:               m.Worker,
 					Worker:              m.Worker,
@@ -197,7 +209,7 @@ func SetupStorageMiners(ctx context.Context,
 				params = mustEnc(constructorParams)
 			}
 
-			deposit, err := CalculateMinerCreationDepositForGenesis(ctx, genesisVM, adt.WrapStore(ctx, cst))
+			deposit, err := CalculateMinerCreationDepositForGenesis(ctx, genesisVM, adt.WrapStore(ctx, cst), ppt)
 			if err != nil {
 				return cid.Undef, fmt.Errorf("calculating miner creation deposit: %w", err)
 			}
@@ -289,43 +301,49 @@ func SetupStorageMiners(ctx context.Context,
 
 			params := &types.PublishStorageDealsParams{}
 			for _, preseal := range m.Sectors {
-				preseal.Deal.VerifiedDeal = true
-				preseal.Deal.EndEpoch = minerInfos[i].presealExp
-				p := types.ClientDealProposal{
-					Proposal:        preseal.Deal,
-					ClientSignature: crypto.Signature{Type: crypto.SigTypeBLS},
-				}
+				// The miner actor activates preseal sectors with FULL_QA_POWER, so it assigns them
+				// maximum quality-adjusted power regardless of deal weight.
+				sectorWeight := miner.QAPowerMax(m.SectorSize)
 
-				if av >= actorstypes.Version8 {
-					buf, err := cborutil.Dump(&preseal.Deal)
-					if err != nil {
-						return cid.Undef, fmt.Errorf("failed to marshal proposal: %w", err)
-					}
-					var sig *crypto.Signature
-					err = preseal.DealClientKey.UsePrivateKey(func(privateKey []byte) error {
-						var err error
-						sig, err = crypto2.Sign(buf, privateKey, preseal.DealClientKey.SigType)
-						return err
-					})
-					if err != nil {
-						return cid.Undef, fmt.Errorf("failed to sign proposal: %w", err)
+				if presealDeals {
+					preseal.Deal.VerifiedDeal = true
+					preseal.Deal.EndEpoch = minerInfos[i].presealExp
+					sectorWeight = builtin.QAPowerForWeight(m.SectorSize, minerInfos[i].presealExp, types.DealWeight(&preseal.Deal))
+					p := types.ClientDealProposal{
+						Proposal:        preseal.Deal,
+						ClientSignature: crypto.Signature{Type: crypto.SigTypeBLS},
 					}
 
-					p.ClientSignature = *sig
-				}
+					if av >= actorstypes.Version8 {
+						buf, err := cborutil.Dump(&preseal.Deal)
+						if err != nil {
+							return cid.Undef, fmt.Errorf("failed to marshal proposal: %w", err)
+						}
+						var sig *crypto.Signature
+						err = preseal.DealClientKey.UsePrivateKey(func(privateKey []byte) error {
+							var err error
+							sig, err = crypto2.Sign(buf, privateKey, preseal.DealClientKey.SigType)
+							return err
+						})
+						if err != nil {
+							return cid.Undef, fmt.Errorf("failed to sign proposal: %w", err)
+						}
 
-				params.Deals = append(params.Deals, p)
-
-				if len(params.Deals) == cbg.MaxLength {
-					if err := publish(params); err != nil {
-						return cid.Undef, err
+						p.ClientSignature = *sig
 					}
 
-					params = &types.PublishStorageDealsParams{}
+					params.Deals = append(params.Deals, p)
+
+					if len(params.Deals) == cbg.MaxLength {
+						if err := publish(params); err != nil {
+							return cid.Undef, err
+						}
+
+						params = &types.PublishStorageDealsParams{}
+					}
 				}
 
 				rawPow = big.Add(rawPow, big.NewInt(int64(m.SectorSize)))
-				sectorWeight := builtin.QAPowerForWeight(m.SectorSize, minerInfos[i].presealExp, types.DealWeight(&preseal.Deal))
 				minerInfos[i].sectorWeight = append(minerInfos[i].sectorWeight, sectorWeight)
 				qaPow = big.Add(qaPow, sectorWeight)
 			}
@@ -419,6 +437,11 @@ func SetupStorageMiners(ctx context.Context,
 		// Commit sectors
 		{
 			for pi, preseal := range m.Sectors {
+				var dealIDs []abi.DealID
+				if presealDeals {
+					dealIDs = []abi.DealID{minerInfos[i].dealIDs[pi]}
+				}
+
 				var paramEnc []byte
 				var preCommitMethodNum abi.MethodNum
 				if nv >= network.Version22 {
@@ -429,7 +452,7 @@ func SetupStorageMiners(ctx context.Context,
 								SectorNumber:  preseal.SectorID,
 								SealedCID:     preseal.CommR,
 								SealRandEpoch: -1,
-								DealIDs:       []abi.DealID{minerInfos[i].dealIDs[pi]},
+								DealIDs:       dealIDs,
 								Expiration:    minerInfos[i].presealExp, // TODO: Allow setting externally!
 								UnsealedCid:   &preseal.CommD,
 							},
@@ -442,7 +465,7 @@ func SetupStorageMiners(ctx context.Context,
 						SectorNumber:  preseal.SectorID,
 						SealedCID:     preseal.CommR,
 						SealRandEpoch: -1,
-						DealIDs:       []abi.DealID{minerInfos[i].dealIDs[pi]},
+						DealIDs:       dealIDs,
 						Expiration:    minerInfos[i].presealExp, // TODO: Allow setting externally!
 					})
 					preCommitMethodNum = builtintypes.MethodsMiner.PreCommitSector
@@ -509,25 +532,24 @@ func SetupStorageMiners(ctx context.Context,
 				if err != nil {
 					return cid.Undef, fmt.Errorf("creating new vm: %w", err)
 				}
-
 				baselinePower, rewardSmoothed, err := currentEpochBlockReward(ctx, genesisVM, minerInfos[i].maddr, av)
 				if err != nil {
 					return cid.Undef, fmt.Errorf("getting current epoch reward: %w", err)
 				}
 
-				tpow, err := currentTotalPower(ctx, genesisVM, minerInfos[i].maddr)
+				tpow, err := currentTotalPower(ctx, nv, genesisVM, minerInfos[i].maddr)
 				if err != nil {
 					return cid.Undef, fmt.Errorf("getting current total power: %w", err)
 				}
 
 				pcd := miner9.PreCommitDepositForPower(smoothing9.FilterEstimate(rewardSmoothed),
-					smoothing9.FilterEstimate(*tpow.QualityAdjPowerSmoothed), types.QAPowerMax(m.SectorSize))
+					smoothing9.FilterEstimate(tpow), types.QAPowerMax(m.SectorSize))
 
 				pledge := miner9.InitialPledgeForPower(
 					sectorWeight,
 					baselinePower,
 					smoothing9.FilterEstimate(rewardSmoothed),
-					smoothing9.FilterEstimate(*tpow.QualityAdjPowerSmoothed),
+					smoothing9.FilterEstimate(tpow),
 					big.Zero(),
 				)
 
@@ -595,7 +617,6 @@ func SetupStorageMiners(ctx context.Context,
 					if err != nil {
 						return cid.Undef, fmt.Errorf("loading new state tree: %w", err)
 					}
-
 					mact, find, err := nst.GetActor(ctx, minerInfos[i].maddr)
 					if err != nil {
 						return cid.Undef, fmt.Errorf("getting miner actor: %w", err)
@@ -663,17 +684,19 @@ func SetupStorageMiners(ctx context.Context,
 		return cid.Undef, fmt.Errorf("getting power state: %w", err)
 	}
 
-	pc, err := pst.TotalPower()
+	// Compare against committed power: total power only counts claims at or above the consensus minimum
+	// miner power, which a genesis miner holding a few presealed sectors is below.
+	pc, err := pst.TotalCommitted()
 	if err != nil {
-		return cid.Undef, fmt.Errorf("getting total power: %w", err)
+		return cid.Undef, fmt.Errorf("getting total committed power: %w", err)
 	}
 
 	if !pc.RawBytePower.Equals(rawPow) {
-		return cid.Undef, fmt.Errorf("TotalRawBytePower (%s) doesn't match previously calculated rawPow (%s)", pc.RawBytePower, rawPow)
+		return cid.Undef, fmt.Errorf("TotalBytesCommitted (%s) doesn't match previously calculated rawPow (%s)", pc.RawBytePower, rawPow)
 	}
 
 	if !pc.QualityAdjPower.Equals(qaPow) {
-		return cid.Undef, fmt.Errorf("QualityAdjPower (%s) doesn't match previously calculated qaPow (%s)", pc.QualityAdjPower, qaPow)
+		return cid.Undef, fmt.Errorf("TotalQABytesCommitted (%s) doesn't match previously calculated qaPow (%s)", pc.QualityAdjPower, qaPow)
 	}
 
 	// TODO: Should we re-ConstructState for the reward actor using rawPow as currRealizedPower here?
@@ -705,17 +728,30 @@ func (fr *fakeRand) GetChainRandomness(ctx context.Context, randEpoch abi.ChainE
 	return *(*[32]byte)(out), nil
 }
 
-func currentTotalPower(ctx context.Context, vmi vm.Interface, maddr address.Address) (*power0.CurrentTotalPowerReturn, error) {
+func currentTotalPower(ctx context.Context, nv network.Version, vmi vm.Interface, maddr address.Address) (smoothing15.FilterEstimate, error) {
 	pwret, err := doExecValue(ctx, vmi, power.Address, maddr, big.Zero(), builtin0.MethodsPower.CurrentTotalPower, nil)
 	if err != nil {
-		return nil, err
+		return smoothing15.FilterEstimate{}, err
+	}
+	if nv >= network.Version30 {
+		var pwr power20.CurrentTotalPowerReturn
+		if err := pwr.UnmarshalCBOR(bytes.NewReader(pwret)); err != nil {
+			return smoothing15.FilterEstimate{}, err
+		}
+		return smoothing15.FilterEstimate(pwr.QualityAdjPowerSmoothed), nil
+	}
+	if nv >= network.Version24 {
+		var pwr power15.CurrentTotalPowerReturn
+		if err := pwr.UnmarshalCBOR(bytes.NewReader(pwret)); err != nil {
+			return smoothing15.FilterEstimate{}, err
+		}
+		return pwr.QualityAdjPowerSmoothed, nil
 	}
 	var pwr power0.CurrentTotalPowerReturn
 	if err := pwr.UnmarshalCBOR(bytes.NewReader(pwret)); err != nil {
-		return nil, err
+		return smoothing15.FilterEstimate{}, err
 	}
-
-	return &pwr, nil
+	return smoothing15.FilterEstimate(*pwr.QualityAdjPowerSmoothed), nil
 }
 
 func currentEpochBlockReward(ctx context.Context, vm vm.Interface, maddr address.Address, av actorstypes.Version) (abi.StoragePower, builtin.FilterEstimate, error) {
@@ -741,6 +777,14 @@ func currentEpochBlockReward(ctx context.Context, vm vm.Interface, maddr address
 			return big.Zero(), builtin.FilterEstimate{}, err
 		}
 
+		return epochReward.ThisEpochBaselinePower, builtin.FilterEstimate(epochReward.ThisEpochRewardSmoothed), nil
+	}
+
+	if av >= actorstypes.Version20 {
+		var epochReward reward20.ThisEpochRewardReturn
+		if err := epochReward.UnmarshalCBOR(bytes.NewReader(rwret)); err != nil {
+			return big.Zero(), builtin.FilterEstimate{}, err
+		}
 		return epochReward.ThisEpochBaselinePower, builtin.FilterEstimate(epochReward.ThisEpochRewardSmoothed), nil
 	}
 
