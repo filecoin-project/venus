@@ -37,7 +37,7 @@ var paychCmd = &cmds.Command{
 
 var addFundsCmd = &cmds.Command{
 	Helptext: cmds.HelpText{
-		Tagline: "Add funds to the payment channel between fromAddress and toAddress. Creates the payment channel if it doesn't already exist.",
+		Tagline: "Add funds to the payment channel between fromAddress and toAddress. A missing channel is created only before network version 30.",
 	},
 	Arguments: []cmds.Argument{
 		cmds.StringArg("from_addr", true, false, "From Address is the payment channel sender"),
