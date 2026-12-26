@@ -110,10 +110,10 @@ func TestSolsticeUpgradeSchedule(t *testing.T) {
 		"butterflynet Solstice height must be -33 (disabled), the value in lotus v1.39.1 params_butterfly")
 }
 
-// TestXxUpgradeSchedule guards the nv30 entries. Neither a missing schedule entry, nor a
-// missing UpgradeXxHeight in a fixture, nor an entry copied from nv29 without changing the
+// TestPonderosaUpgradeSchedule guards the nv30 entries. Neither a missing schedule entry, nor a
+// missing UpgradePonderosaHeight in a fixture, nor an entry copied from nv29 without changing the
 // migration functions is caught by the compiler; Validate runs once at node startup.
-func TestXxUpgradeSchedule(t *testing.T) {
+func TestPonderosaUpgradeSchedule(t *testing.T) {
 	tf.UnitTest(t)
 
 	confs := map[string]*networks.NetworkConf{
@@ -128,7 +128,7 @@ func TestXxUpgradeSchedule(t *testing.T) {
 
 	for name, conf := range confs {
 		upgrade := conf.Network.ForkUpgradeParam
-		height := upgrade.UpgradeXxHeight
+		height := upgrade.UpgradePonderosaHeight
 		schedule := DefaultUpgradeSchedule(nil, upgrade)
 		assert.NoErrorf(t, schedule.Validate(), "%s: upgrade schedule fails Validate (upgrade heights must strictly increase)", name)
 
@@ -143,7 +143,7 @@ func TestXxUpgradeSchedule(t *testing.T) {
 		// Zero means the fixture left the field unset; DefaultUpgradeSchedule filters only
 		// Height < 0, so 0 gets into the schedule and migrates at genesis.
 		assert.NotEqualf(t, abi.ChainEpoch(0), height,
-			"%s: UpgradeXxHeight is 0 (the fixture left the field unset), so nv30 migrates at epoch 0", name)
+			"%s: UpgradePonderosaHeight is 0 (the fixture left the field unset), so nv30 migrates at epoch 0", name)
 
 		if !assert.NotNilf(t, entry,
 			"%s: DefaultUpgradeSchedule has no network.Version30 entry, so the node stays on actors v19 past the upgrade height → diverges from the network", name) {
@@ -161,16 +161,16 @@ func TestXxUpgradeSchedule(t *testing.T) {
 		}
 	}
 
-	// The devnets run nv30 at a concrete height so the upgrade can be rehearsed; the public
-	// networks keep the placeholder until the upgrade is scheduled, as lotus v1.39.1 does.
-	assert.Equalf(t, abi.ChainEpoch(200), networks.Net2k().Network.ForkUpgradeParam.UpgradeXxHeight,
+	// The devnets run nv30 at a concrete height so the upgrade can be rehearsed; calibnet is
+	// scheduled, mainnet keeps the placeholder until the upgrade is scheduled there.
+	assert.Equalf(t, abi.ChainEpoch(200), networks.Net2k().Network.ForkUpgradeParam.UpgradePonderosaHeight,
 		"net_2k nv30 height must equal 200, the value in lotus v1.39.1 params_2k")
-	assert.Equalf(t, abi.ChainEpoch(200), networks.ForceNet().Network.ForkUpgradeParam.UpgradeXxHeight,
+	assert.Equalf(t, abi.ChainEpoch(200), networks.ForceNet().Network.ForkUpgradeParam.UpgradePonderosaHeight,
 		"forcenet nv30 height must equal 200, mirroring net_2k")
-	assert.Equalf(t, abi.ChainEpoch(50), networks.InteropNet().Network.ForkUpgradeParam.UpgradeXxHeight,
+	assert.Equalf(t, abi.ChainEpoch(50), networks.InteropNet().Network.ForkUpgradeParam.UpgradePonderosaHeight,
 		"interopnet nv30 height must equal 50, the value in lotus v1.39.1 params_interop")
-	assert.Equalf(t, config.UpgradeHeightUnscheduled, networks.Mainnet().Network.ForkUpgradeParam.UpgradeXxHeight,
+	assert.Equalf(t, abi.ChainEpoch(4400254), networks.Calibration().Network.ForkUpgradeParam.UpgradePonderosaHeight,
+		"calibrationnet nv30 height must equal 4400254 (2027-01-07T15:00:00Z), the value in lotus params_calibnet")
+	assert.Equalf(t, config.UpgradeHeightUnscheduled, networks.Mainnet().Network.ForkUpgradeParam.UpgradePonderosaHeight,
 		"mainnet nv30 height must stay unscheduled until the upgrade is scheduled")
-	assert.Equalf(t, config.UpgradeHeightUnscheduled, networks.Calibration().Network.ForkUpgradeParam.UpgradeXxHeight,
-		"calibrationnet nv30 height must stay unscheduled until the upgrade is scheduled")
 }
