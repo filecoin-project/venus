@@ -5203,6 +5203,7 @@ Response:
 
 ### PaychGet
 PaychGet creates a payment channel to a provider with a amount of FIL
+Creation is forbidden at network version 30 and later. Existing channels can be funded.
 @from: the payment channel sender
 @to: the payment channel recipient
 @amt: the deposits funds in the payment channel
