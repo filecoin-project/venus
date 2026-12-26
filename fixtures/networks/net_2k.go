@@ -68,7 +68,7 @@ func Net2k() *NetworkConf {
 				UpgradeGoldenWeekHeight:              -31,
 				UpgradeFireHorseHeight:               -32,
 				UpgradeSolsticeHeight:                -33,
-				UpgradeXxHeight:                      200, // nv30 at genesis+200, the value in lotus params_2k
+				UpgradePonderosaHeight:               200, // nv30 at genesis+200, the value in lotus params_2k
 			},
 			SolsticeRewardBootstrapParams: config.SolsticeRewardBootstrapParams{
 				SWATimelockEpochs:                 50,

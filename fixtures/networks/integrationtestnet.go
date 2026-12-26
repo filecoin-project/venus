@@ -64,7 +64,7 @@ func IntegrationNet() *NetworkConf {
 				UpgradeGoldenWeekHeight:           5348280,
 				UpgradeFireHorseHeight:            -32,                             // disabled: a second UpgradeHeightUnscheduled placeholder fails Validate's strictly-increasing height check
 				UpgradeSolsticeHeight:             -33,                             // disabled: the nv30 placeholder holds the unscheduled slot
-				UpgradeXxHeight:                   config.UpgradeHeightUnscheduled, // Placeholder height for nv30, to be updated once the upgrade is named and scheduled
+				UpgradePonderosaHeight:            config.UpgradeHeightUnscheduled, // Placeholder height for Ponderosa, to be updated once the upgrade is scheduled
 			},
 			SolsticeRewardBootstrapParams: config.SolsticeRewardBootstrapParams{
 				SWATimelockEpochs:                 builtin.EpochsInDay * 7,
