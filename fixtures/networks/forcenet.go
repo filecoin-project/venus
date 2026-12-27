@@ -74,7 +74,7 @@ func ForceNet() *NetworkConf {
 				UpgradeGoldenWeekHeight:              -31,
 				UpgradeFireHorseHeight:               -32,
 				UpgradeSolsticeHeight:                -33,
-				UpgradeXxHeight:                      200,
+				UpgradePonderosaHeight:               200,
 			},
 			SolsticeRewardBootstrapParams: config.SolsticeRewardBootstrapParams{
 				SWATimelockEpochs:                 50,

@@ -73,7 +73,7 @@ func ButterflySnapNet() *NetworkConf {
 				UpgradeGoldenWeekHeight:              -31,
 				UpgradeFireHorseHeight:               -32,
 				UpgradeSolsticeHeight:                -33,                             // nv29 comes from the genesis version here, so no upgrade is scheduled for it
-				UpgradeXxHeight:                      config.UpgradeHeightUnscheduled, // Placeholder height for nv30, to be updated once the upgrade is named and scheduled
+				UpgradePonderosaHeight:               config.UpgradeHeightUnscheduled, // Placeholder height for Ponderosa, to be updated once the upgrade is scheduled
 			},
 			SolsticeRewardBootstrapParams: config.SolsticeRewardBootstrapParams{
 				SWATimelockEpochs:                 40,

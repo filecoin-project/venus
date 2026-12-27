@@ -531,7 +531,7 @@ func DefaultUpgradeSchedule(cf *ChainFork, upgradeHeight *config.ForkUpgradeConf
 			Expensive: true,
 		},
 		{
-			Height:    upgradeHeight.UpgradeXxHeight,
+			Height:    upgradeHeight.UpgradePonderosaHeight,
 			Network:   network.Version30,
 			Migration: cf.UpgradeActorsV20,
 			PreMigrations: []PreMigration{{
