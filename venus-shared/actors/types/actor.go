@@ -126,33 +126,33 @@ func AsActorFromV6(a *ActorV6, code cid.Cid) *Actor {
 	}
 }
 
-func (a *Actor) Tov4() *ActorV4 {
+func (t *Actor) Tov4() *ActorV4 {
 	return &ActorV4{
-		Code:    a.Code,
-		Head:    a.Head,
-		Nonce:   a.Nonce,
-		Balance: a.Balance,
+		Code:    t.Code,
+		Head:    t.Head,
+		Nonce:   t.Nonce,
+		Balance: t.Balance,
 	}
 }
 
-func (a *Actor) Tov5() *ActorV5 {
+func (t *Actor) Tov5() *ActorV5 {
 	return &ActorV5{
-		Code:             a.Code,
-		Head:             a.Head,
-		Nonce:            a.Nonce,
-		Balance:          a.Balance,
-		DelegatedAddress: a.DelegatedAddress,
+		Code:             t.Code,
+		Head:             t.Head,
+		Nonce:            t.Nonce,
+		Balance:          t.Balance,
+		DelegatedAddress: t.DelegatedAddress,
 	}
 }
 
 // Tov6 takes the type name resolved from the destination state tree's manifest.
-func (a *Actor) Tov6(actorType string) *ActorV6 {
+func (t *Actor) Tov6(actorType string) *ActorV6 {
 	return &ActorV6{
 		Type:             actorType,
-		Head:             a.Head,
-		Nonce:            a.Nonce,
-		Balance:          a.Balance,
-		DelegatedAddress: a.DelegatedAddress,
+		Head:             t.Head,
+		Nonce:            t.Nonce,
+		Balance:          t.Balance,
+		DelegatedAddress: t.DelegatedAddress,
 	}
 }
 
