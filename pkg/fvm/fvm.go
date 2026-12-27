@@ -446,6 +446,21 @@ func addActorNameToTrace(index *manifest.Index, et types.ExecutionTrace) {
 	}
 }
 
+// decodeExecutionTrace decodes the trace the FVM returned. The trace is diagnostic: receipt, gas
+// and state don't depend on it, so a trace that fails to decode is dropped rather than failing
+// the message.
+func decodeExecutionTrace(msg cid.Cid, raw []byte) types.ExecutionTrace {
+	var et types.ExecutionTrace
+	if len(raw) == 0 {
+		return et
+	}
+	if err := et.UnmarshalCBOR(bytes.NewReader(raw)); err != nil {
+		fvmLog.Warnw("dropping execution trace that failed to decode", "msg", msg, "error", err)
+		return types.ExecutionTrace{}
+	}
+	return et
+}
+
 func (fvm *FVM) ApplyMessage(ctx context.Context, cmsg types.ChainMsg) (*vm.Ret, error) {
 	start := constants.Clock.Now()
 	defer atomic.AddUint64(&StatApplied, 1)
@@ -478,12 +493,7 @@ func (fvm *FVM) ApplyMessage(ctx context.Context, cmsg types.ChainMsg) (*vm.Ret,
 		aerr = aerrors.New(exitcode.ExitCode(ret.ExitCode), amsg)
 	}
 
-	var et types.ExecutionTrace
-	if len(ret.ExecTraceBytes) != 0 {
-		if err = et.UnmarshalCBOR(bytes.NewReader(ret.ExecTraceBytes)); err != nil {
-			return nil, fmt.Errorf("failed to unmarshal exectrace: %w", err)
-		}
-	}
+	et := decodeExecutionTrace(cmsg.Cid(), ret.ExecTraceBytes)
 
 	addActorNameToTrace(fvm.manifest, et)
 
@@ -548,12 +558,7 @@ func (fvm *FVM) ApplyImplicitMessage(ctx context.Context, cmsg types.ChainMsg) (
 		aerr = aerrors.New(exitcode.ExitCode(ret.ExitCode), amsg)
 	}
 
-	var et types.ExecutionTrace
-	if len(ret.ExecTraceBytes) != 0 {
-		if err = et.UnmarshalCBOR(bytes.NewReader(ret.ExecTraceBytes)); err != nil {
-			return nil, fmt.Errorf("failed to unmarshal exectrace: %w", err)
-		}
-	}
+	et := decodeExecutionTrace(cmsg.Cid(), ret.ExecTraceBytes)
 
 	addActorNameToTrace(fvm.manifest, et)
 
