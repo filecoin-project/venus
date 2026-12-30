@@ -3,9 +3,11 @@ package register
 import (
 	"bytes"
 	"fmt"
+	"reflect"
 	"sync"
 
 	actorstypes "github.com/filecoin-project/go-state-types/actors"
+	"github.com/filecoin-project/go-state-types/cbor"
 	exported0 "github.com/filecoin-project/specs-actors/actors/builtin/exported"
 	exported2 "github.com/filecoin-project/specs-actors/v2/actors/builtin/exported"
 	exported3 "github.com/filecoin-project/specs-actors/v3/actors/builtin/exported"
@@ -62,12 +64,18 @@ func DumpActorState(codeLoader *dispatch.CodeLoader, act *types.Actor, b []byte)
 		return nil, fmt.Errorf("state type for actor %s not found", act.Code)
 	}
 
-	um := vmActor.State()
-	if um == nil {
+	prototype := vmActor.State()
+	if prototype == nil {
 		if act.Head != vmcontext.EmptyObjectCid {
 			return nil, fmt.Errorf("actor with code %s should only have empty object (%s) as its Head, instead has %s", act.Code, vmcontext.EmptyObjectCid, act.Head)
 		}
 		return nil, nil
+	}
+	// The registry holds one state value per actor type. Decode into a fresh one: callers keep
+	// the result, and readers may decode several actors of the same type concurrently.
+	um, ok := reflect.New(reflect.TypeOf(prototype).Elem()).Interface().(cbor.Er)
+	if !ok {
+		return nil, fmt.Errorf("state type %T of actor %s is not a CBOR value", prototype, act.Code)
 	}
 	if err := um.UnmarshalCBOR(bytes.NewReader(b)); err != nil {
 		return nil, fmt.Errorf("unmarshaling actor state: %w", err)
