@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"math/rand"
+	"slices"
 	"time"
 
 	cborutil "github.com/filecoin-project/go-cbor-util"
@@ -218,11 +219,22 @@ func (c *client) processResponse(req *exchange.Request, res *exchange.Response, 
 
 	if options.IncludeMessages {
 		validRes.messages = make([]*exchange.CompactedMessages, resLength)
-		for i := 0; i < resLength; i++ {
-			if res.Chain[i].Messages == nil {
+		for i, tipset := range res.Chain {
+			if tipset == nil {
+				return nil, fmt.Errorf("response with nil tipset in pos %d", i)
+			}
+			msgs := tipset.Messages
+			if msgs == nil {
 				return nil, fmt.Errorf("no messages included for tipset at height (head - %d)", i)
 			}
-			validRes.messages[i] = res.Chain[i].Messages
+			// The syncer persists every compacted message, including entries no block references.
+			if j := slices.Index(msgs.Bls, nil); j >= 0 {
+				return nil, fmt.Errorf("nil BLS message at index %d for tipset at height (head - %d)", j, i)
+			}
+			if j := slices.Index(msgs.Secpk, nil); j >= 0 {
+				return nil, fmt.Errorf("nil signed message at index %d for tipset at height (head - %d)", j, i)
+			}
+			validRes.messages[i] = msgs
 		}
 
 		if options.IncludeHeaders {
